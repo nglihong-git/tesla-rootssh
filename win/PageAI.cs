@@ -52,15 +52,15 @@ internal static class PageAI
         var sub = Ui.Sub1("Use your own OpenAI-compatible API relay. The AI only picks editable items from the built-in candidates; writes still go through the car sdv and are verified by readback."); sub.Location = new Point(20, y); Add(sub); y += 43;
 
         Lbl("API settings (stored only on this PC, not bundled into the EXE, never uploaded)", 20, y, true); y += 34;
-        Lbl("Relay URL", 24, y + 4); var baseBox = new TextBox { Location = new Point(100, y), Width = 600, Text = "https://your-relay/v1" }; Add(baseBox); y += 43;
-        Lbl("API Key", 24, y + 4); var keyBox = new TextBox { Location = new Point(100, y), Width = 600, Text = "" }; Add(keyBox); y += 43;
-        Lbl("Model", 24, y + 4); var modelBox = new TextBox { Location = new Point(100, y), Width = 600, Text = "" }; Add(modelBox); y += 49;
+        Lbl("Relay URL", 24, y + 4); var baseBox = new TextBox { Location = new Point(140, y), Width = 700, Text = "https://your-relay/v1" }; Add(baseBox); y += 43;
+        Lbl("API Key", 24, y + 4); var keyBox = new TextBox { Location = new Point(140, y), Width = 700, Text = "" }; Add(keyBox); y += 43;
+        Lbl("Model", 24, y + 4); var modelBox = new TextBox { Location = new Point(140, y), Width = 700, Text = "" }; Add(modelBox); y += 49;
         var bTest = Ui.Btn("Test conn.", 153); bTest.Location = new Point(24, y); Add(bTest);
-        var bDemo = Ui.Btn("Fill example", 153); bDemo.Location = new Point(122, y); Add(bDemo); y += 58;
+        var bDemo = Ui.Btn("Fill example", 153); bDemo.Location = new Point(190, y); Add(bDemo); y += 58;
 
-        Lbl("Request", 24, y + 4); var req = new TextBox { Location = new Point(100, y), Width = 600 }; Add(req);
-        var bMatch = Ui.Primary("Match", 163); bMatch.Location = new Point(712, y); Add(bMatch); y += 49;
-        Lbl("Quick:", 24, y + 4); int bx = 80;
+        Lbl("Request", 24, y + 4); var req = new TextBox { Location = new Point(140, y), Width = 700 }; Add(req);
+        var bMatch = Ui.Primary("Match", 163); bMatch.Location = new Point(855, y); Add(bMatch); y += 49;
+        Lbl("Quick:", 24, y + 4); int bx = 110;
         // Button labels are English, but the query text stays the original Chinese:
         // the matcher below keys on Chinese keywords in the query and in catalog.tsv
         // descriptions, so translating the query would change what matches.
@@ -68,7 +68,7 @@ internal static class PageAI
         {
             var b = Ui.Btn(label, 110); b.Location = new Point(bx, y); Add(b);
             b.Click += (s, e) => { req.Text = q; };
-            bx += 118;
+            bx += 170;
         }
         y += 58;
 
@@ -76,7 +76,7 @@ internal static class PageAI
 
         var cand = new CheckedListBox
         {
-            Location = new Point(24, y), Width = 1000, Height = 220,
+            Location = new Point(24, y), Width = 1220, Height = 260,
             CheckOnClick = true, BackColor = Color.FromArgb(24, 24, 26), ForeColor = Color.Gainsboro,
             BorderStyle = BorderStyle.FixedSingle
         };

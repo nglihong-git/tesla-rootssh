@@ -19,8 +19,8 @@ internal static class PageCmd
         var sub = Ui.Sub1("Enter any single-line Linux command, press Enter or click \"Send (Enter)\", and it runs on the car over SSH with output/errors shown live."); sub.Location = new Point(20, y); Add(sub); y += 43;
 
         Add(new Label { Text = "Quick fill:", AutoSize = true, ForeColor = Ui.Sub, Location = new Point(20, y + 4) });
-        var input = new TextBox { Location = new Point(20, y + 28), Width = 760 };
-        int bx = 100;
+        var input = new TextBox { Location = new Point(20, y + 28), Width = 820 };
+        int bx = 130;
         foreach (var (t, c) in new[]
         {
             ("System info", "cat /proc/version"), ("Disk space", "df"),
@@ -29,18 +29,18 @@ internal static class PageCmd
         {
             var b = Ui.Btn(t, 84); b.Location = new Point(bx, y); Add(b);
             b.Click += (s, e) => { input.Text = c; input.Focus(); input.SelectionStart = c.Length; };
-            bx += 90;
+            bx += 150;
         }
         y += 40; Add(input);
-        var send = Ui.Primary("Send (Enter)", 187); send.Location = new Point(790, y); Add(send);
-        var stop = Ui.Btn("Stop", 119); stop.Location = new Point(908, y); Add(stop);
-        var clr = Ui.Btn("Clear", 119); clr.Location = new Point(984, y); Add(clr);
+        var send = Ui.Primary("Send (Enter)", 187); send.Location = new Point(855, y); Add(send);
+        var stop = Ui.Btn("Stop", 119); stop.Location = new Point(1055, y); Add(stop);
+        var clr = Ui.Btn("Clear", 119); clr.Location = new Point(1185, y); Add(clr);
         y += 58;
 
         var output = new TextBox
         {
             Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Both,
-            Location = new Point(20, y), Width = 1044, Height = 420,
+            Location = new Point(20, y), Width = 1220, Height = 460,
             BackColor = Color.FromArgb(20, 20, 22), ForeColor = Color.Gainsboro,
             Font = new Font("Consolas", 9F), WordWrap = false
         };

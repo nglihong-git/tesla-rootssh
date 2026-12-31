@@ -33,7 +33,7 @@ internal static class PageMcu
 
         // =============== A. Sentry playback ===============
         var ga = MakeGroup("A. Dashcam remote playback (QtCarServer)", ref y); Add(ga);
-        var pa = new Panel { Location = new Point(8, 20), Width = 1060, Height = 330 };
+        var pa = new Panel { Location = new Point(8, 20), Width = 1240, Height = 330 };
         ga.Controls.Add(pa);
         // One extra row for the "no headlight flash" buttons, so size to content (MakeGroup's fixed 330 height would clip the output box)
         ga.Height = 20 + pa.Height + 12;
@@ -43,7 +43,7 @@ internal static class PageMcu
                          + "mobileDashcamViewerEnabled, hard-coded \"CN → false\"; this patches seven byte sites and bypasses xpin. "
                          + "If the GUI copy is left alone, DashCamManager::remoteFeaturesChanged() calls clearSentinel and deletes the flag file "
                          + "(the flag chip greys out after a while and the app can no longer view remote video).");
-        subA.Location = new Point(0, 0); subA.MaximumSize = new Size(1040, 0); pa.Controls.Add(subA);
+        subA.Location = new Point(0, 0); subA.MaximumSize = new Size(1220, 0); pa.Controls.Add(subA);
 
         var chipXpin = Chip("xpin off", 0, 26); pa.Controls.Add(chipXpin);
         var chipBin = Chip("Patch file present", 110, 26); pa.Controls.Add(chipBin);
@@ -54,22 +54,22 @@ internal static class PageMcu
         var chipNf = Chip("No headlight flash", 630, 26); pa.Controls.Add(chipNf);
         var chipWf = Chip("Unlock all capabilities", 710, 26); pa.Controls.Add(chipWf);
         var liveInfo = Ui.Sub1(""); liveInfo.Location = new Point(820, 30); pa.Controls.Add(liveInfo);
-        var bLive = Ui.Btn("Live Sentry", 153); bLive.Location = new Point(500, 66); pa.Controls.Add(bLive);
-        var bLiveRevert = Ui.Btn("Rollback live", 153); bLiveRevert.Location = new Point(596, 66); pa.Controls.Add(bLiveRevert);
-        var bWf = Ui.Primary("Unlock all", 170); bWf.Location = new Point(700, 66); pa.Controls.Add(bWf);
-        var bWfRevert = Ui.Btn("Rollback unlock", 170); bWfRevert.Location = new Point(808, 66); pa.Controls.Add(bWfRevert);
+        var bLive = Ui.Btn("Live Sentry", 153); bLive.Location = new Point(660, 66); pa.Controls.Add(bLive);
+        var bLiveRevert = Ui.Btn("Rollback live", 153); bLiveRevert.Location = new Point(826, 66); pa.Controls.Add(bLiveRevert);
+        var bWf = Ui.Primary("Unlock all", 170); bWf.Location = new Point(992, 66); pa.Controls.Add(bWf);
+        var bWfRevert = Ui.Btn("Rollback unlock", 170); bWfRevert.Location = new Point(992, 112); pa.Controls.Add(bWfRevert);
 
         var bStatus = Ui.Btn("Read status", 170); bStatus.Location = new Point(0, 66); pa.Controls.Add(bStatus);
-        var bApply = Ui.Primary("Enable", 170); bApply.Location = new Point(108, 66); pa.Controls.Add(bApply);
-        var bRevert = Ui.Btn("Rollback", 136); bRevert.Location = new Point(216, 66); pa.Controls.Add(bRevert);
-        var bLocate = Ui.Btn("Locate offsets (after firmware change)", 323); bLocate.Location = new Point(304, 66); pa.Controls.Add(bLocate);
+        var bApply = Ui.Primary("Enable", 170); bApply.Location = new Point(182, 66); pa.Controls.Add(bApply);
+        var bRevert = Ui.Btn("Rollback", 136); bRevert.Location = new Point(364, 66); pa.Controls.Add(bRevert);
+        var bLocate = Ui.Btn("Locate offsets (after firmware change)", 323); bLocate.Location = new Point(512, 112); pa.Controls.Add(bLocate);
 
         // Second row: no headlight flash (short-circuit at the headlightTimerTick entry; shares the QtCarServer copy with section A / unlock-all)
         var bNf = Ui.Btn("No flash", 153); bNf.Location = new Point(0, 100); pa.Controls.Add(bNf);
-        var bNfRevert = Ui.Btn("Rollback no-flash", 170); bNfRevert.Location = new Point(96, 100); pa.Controls.Add(bNfRevert);
+        var bNfRevert = Ui.Btn("Rollback no-flash", 170); bNfRevert.Location = new Point(165, 100); pa.Controls.Add(bNfRevert);
         var nfHint = Ui.Sub1("Replaces 3 bytes at the headlightTimerTick entry with 31 c0 c3 (xor eax,eax; ret, located by symbol name); "
                            + "only the headlight flash when the camera opens is disabled; approach lights / welcome lighting / high beam / turn signals stay stock.");
-        nfHint.Location = new Point(300, 106); nfHint.MaximumSize = new Size(740, 0); pa.Controls.Add(nfHint);
+        nfHint.Location = new Point(350, 106); nfHint.MaximumSize = new Size(740, 0); pa.Controls.Add(nfHint);
         var spin = Spin(202, 108); pa.Controls.Add(spin);
 
         var locateBox = OutBox(new Point(0, 138), 1044, 78, false); pa.Controls.Add(locateBox);
@@ -78,13 +78,13 @@ internal static class PageMcu
         // =============== B. Library patch groups ===============
         var groupList = LoadGroups();
         var gb = MakeGroup("B. Library patch groups (GUI / VAPI / Utils + service stubs)", ref y); Add(gb);
-        var pb = new Panel { Location = new Point(8, 20), Width = 1060, Height = 200 };
+        var pb = new Panel { Location = new Point(8, 20), Width = 1240, Height = 200 };
         gb.Controls.Add(pb);
 
         var subB = Ui.Sub1("The six groups share copies such as /home/tesla/car-menu/libGUI.patch (offsets do not overlap, so enabling / rolling back one does not affect the others); "
                          + "every write uses absolute target bytes and first verifies the stock bytes, aborting on mismatch; "
                          + "entries that cannot be 100% confirmed under fsd-cn are skipped safely and listed in the result.");
-        subB.Location = new Point(0, 0); subB.MaximumSize = new Size(1040, 0); pb.Controls.Add(subB);
+        subB.Location = new Point(0, 0); subB.MaximumSize = new Size(1220, 0); pb.Controls.Add(subB);
         int subBH = subB.PreferredHeight;
         int bStatusY = subBH + 8;
 
@@ -96,7 +96,7 @@ internal static class PageMcu
         foreach (var (id, title, desc) in groupList)
         {
             var row = new GroupRow { Id = id, Title = title, Desc = desc };
-            row.Row = new Panel { Location = new Point(0, ry), Width = 1044, Height = 70 };
+            row.Row = new Panel { Location = new Point(0, ry), Width = 1220, Height = 70 };
 
             row.Dot = new Label
             {
@@ -131,11 +131,11 @@ internal static class PageMcu
             row.Row.Controls.Add(row.State);
 
             row.Apply = Ui.Btn("Enable", 102); row.Apply.Location = new Point(880, 2); row.Row.Controls.Add(row.Apply);
-            row.Revert = Ui.Btn("Rollback", 102); row.Revert.Location = new Point(946, 2); row.Row.Controls.Add(row.Revert);
+            row.Revert = Ui.Btn("Rollback", 102); row.Revert.Location = new Point(995, 2); row.Row.Controls.Add(row.Revert);
 
             var sep = new Panel
             {
-                Location = new Point(0, rh - 4), Width = 1044, Height = 1,
+                Location = new Point(0, rh - 4), Width = 1220, Height = 1,
                 BackColor = Color.FromArgb(52, 54, 60)
             };
             row.Row.Controls.Add(sep);
@@ -154,7 +154,7 @@ internal static class PageMcu
 
         // =============== C. SR display enhancement ===============
         var gc = MakeGroup("C. SR display enhancement (libApVizGodot + ap_visualization)", ref y); Add(gc);
-        var pc = new Panel { Location = new Point(8, 20), Width = 1060, Height = 360 };
+        var pc = new Panel { Location = new Point(8, 20), Width = 1240, Height = 360 };
         gc.Controls.Add(pc);
 
         var subC = Ui.Sub1("How it works: libApVizGodot gets 18 dd patches + 10 hooks + an injected lane_smooth code page (stable grey lane fill, "
@@ -162,7 +162,7 @@ internal static class PageMcu
                          + "Built in place on the car (only the 8 KB ELF header + zip entries come back, a few dozen KB); apviz keeps running throughout, "
                          + "stopping only for the few seconds of the final mount swap. Intersection bird's-eye: the stock build also patches 3 code blocks (the 0x141b10 decision block + two trampolines); "
                           + "fsd-cn builds skip the intersection bird's-eye automatically and safely (junc_supported=false), while the rest of the SR enhancement still applies.");
-        subC.Location = new Point(0, 0); subC.MaximumSize = new Size(1040, 0); pc.Controls.Add(subC);
+        subC.Location = new Point(0, 0); subC.MaximumSize = new Size(1220, 0); pc.Controls.Add(subC);
         int cTop = subC.PreferredHeight + 8;
 
         var sLib = Chip("lib mounted", 0, cTop); pc.Controls.Add(sLib);
@@ -197,13 +197,13 @@ internal static class PageMcu
 
         // =============== D. EAP without module (sdv switch method) ===============
         var gd = MakeGroup("D. EAP without module (sdv switch method)", ref y); Add(gd);
-        var pd = new Panel { Location = new Point(8, 20), Width = 1060, Height = 240 };
+        var pd = new Panel { Location = new Point(8, 20), Width = 1240, Height = 240 };
         gd.Controls.Add(pd);
 
         var subD = Ui.Sub1("How it works: on non-AMD 300.12, first enable the summon \"no auto-restart on config change\" patch and confirm the mount; "
                          + "a resident keepalive re-checks and rewrites every 5 seconds (gateway reports fall back to Basic), and autostart-on-boot hangs off the end of /home/tesla/fixip.sh. "
                          + "FSD-only switches are deliberately untouched (measured to cause DAS_autopilotState=Unavailable).");
-        subD.Location = new Point(0, 0); subD.MaximumSize = new Size(1040, 0); pd.Controls.Add(subD);
+        subD.Location = new Point(0, 0); subD.MaximumSize = new Size(1220, 0); pd.Controls.Add(subD);
 
         var dKa = Chip("keepalive running", 0, 40); pd.Controls.Add(dKa);
         var dVapi = Chip("VAPI Enhanced", 150, 40); pd.Controls.Add(dVapi);
@@ -220,12 +220,12 @@ internal static class PageMcu
 
         // =============== E. One-click restore after car reboot ===============
         var ge = MakeGroup("E. One-click restore after car reboot", ref y); Add(ge);
-        var pe = new Panel { Location = new Point(8, 20), Width = 1060, Height = 210 };
+        var pe = new Panel { Location = new Point(8, 20), Width = 1240, Height = 210 };
         ge.Controls.Add(pe);
 
         var subE = Ui.Sub1("A car reboot loses all bind-mounts / xpin / flag files, but /home survives: every enable on this page is recorded in "
                          + "/home/tesla/.trs_state.json, and after a reboot this replays the list as recorded (Sentry playback / unlock-all / library patch groups / SR / EAP).");
-        subE.Location = new Point(0, 0); subE.MaximumSize = new Size(1040, 0); pe.Controls.Add(subE);
+        subE.Location = new Point(0, 0); subE.MaximumSize = new Size(1220, 0); pe.Controls.Add(subE);
 
         var bRestoreStat = Ui.Btn("View record", 170); bRestoreStat.Location = new Point(0, 48); pe.Controls.Add(bRestoreStat);
         var bRestore = Ui.Primary("Restore installed patches", 289); bRestore.Location = new Point(108, 48); pe.Controls.Add(bRestore);
@@ -238,7 +238,7 @@ internal static class PageMcu
                          + "a firmware update overwrites QtCarServer / libQtCarGUI / libApVizGodot, patch offsets may move, "
                          + "and status will show \"Unknown\". The Sentry live view (Live Camera) has a separate app-side region check that this page does not cover.");
         note.Location = new Point(20, y); Add(note);
-        note.MaximumSize = new Size(1040, 0);
+        note.MaximumSize = new Size(1220, 0);
 
         // =============== Behavior ===============
         void SetBusy(Button[] bs, Label sp, bool b)

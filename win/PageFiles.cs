@@ -23,16 +23,16 @@ internal static class PageFiles
         var sub = Ui.Sub1("Browse / edit / export / upload car files (tunnel must be connected). A .bak backup is made before saving."); sub.Location = new Point(16, y); Add(sub); y += 40;
 
         var up = Ui.Btn("↑ Up", 142); up.Location = new Point(16, y); Add(up);
-        var refresh = Ui.Btn("Refresh", 108); refresh.Location = new Point(106, y); Add(refresh);
-        var path = new TextBox { Location = new Point(176, y), Width = 520, Text = curPath }; Add(path);
-        var go = Ui.Btn("Go", 108); go.Location = new Point(702, y); Add(go);
-        var export = Ui.Btn("Export sel.", 153); export.Location = new Point(772, y); Add(export);
-        var upload = Ui.Btn("Upload...", 153); upload.Location = new Point(868, y); Add(upload);
+        var refresh = Ui.Btn("Refresh", 108); refresh.Location = new Point(170, y); Add(refresh);
+        var path = new TextBox { Location = new Point(290, y), Width = 520, Text = curPath }; Add(path);
+        var go = Ui.Btn("Go", 108); go.Location = new Point(825, y); Add(go);
+        var export = Ui.Btn("Export sel.", 153); export.Location = new Point(945, y); Add(export);
+        var upload = Ui.Btn("Upload...", 153); upload.Location = new Point(1110, y); Add(upload);
         y += 52;
 
         var split = new SplitContainer
         {
-            Location = new Point(16, y), Width = 1052, Height = 500,
+            Location = new Point(16, y), Width = 1220, Height = 520,
             Orientation = Orientation.Vertical, SplitterDistance = 340, BackColor = Ui.Bg
         };
         var list = new ListView
@@ -54,8 +54,8 @@ internal static class PageFiles
         y += 736;
 
         var save = Ui.Primary("Save (.bak first)", 272); save.Location = new Point(16, y); Add(save);
-        var revert = Ui.Btn("Restore .bak", 153); revert.Location = new Point(186, y); Add(revert);
-        var status = Ui.Sub1(""); status.Location = new Point(290, y + 7); Add(status);
+        var revert = Ui.Btn("Restore .bak", 153); revert.Location = new Point(300, y); Add(revert);
+        var status = Ui.Sub1(""); status.Location = new Point(470, y + 7); Add(status);
         y += 60;
         var opened = Ui.Sub1("No file open"); opened.Location = new Point(16, y); Add(opened);
 
