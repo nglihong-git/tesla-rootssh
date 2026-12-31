@@ -20,8 +20,8 @@ internal static class PageHome
         int y = 16;
         void Add(Control c) => root.Controls.Add(c);
 
-        var h1 = Ui.H1("Tesla One-Click Root + SSH Tunnel"); h1.Location = new Point(20, y); Add(h1); y += 38;
-        var sub = Ui.Sub1("One-click build of the USB trigger drive and start of HTTP + reverse SSH; once SSH connects, the car config table is read automatically and turned into editable switches."); sub.Location = new Point(20, y); Add(sub); y += 32;
+        var h1 = Ui.H1("Tesla One-Click Root + SSH Tunnel"); h1.Location = new Point(20, y); Add(h1); y += 55;
+        var sub = Ui.Sub1("One-click build of the USB trigger drive and start of HTTP + reverse SSH; once SSH connects, the car config table is read automatically and turned into editable switches."); sub.Location = new Point(20, y); Add(sub); y += 46;
 
         // Admin warning bar (writing the USB drive needs administrator rights)
         if (!ServiceMgr.IsAdmin())
@@ -34,17 +34,17 @@ internal static class PageHome
                 AutoSize = false, Size = new Size(760, 34), Location = new Point(10, 8),
                 TextAlign = ContentAlignment.MiddleLeft
             };
-            var be = Ui.Btn("Restart as admin", 150); be.Location = new Point(880, 4);
+            var be = Ui.Btn("Restart as admin", 255); be.Location = new Point(880, 4);
             be.Click += (s, e) => { try { ServiceMgr.RelaunchElevated(); } catch (Exception ex) { MessageBox.Show("Elevation failed: " + ex.Message); } };
             bar.Controls.Add(warn); bar.Controls.Add(be);
-            Add(bar); y += 44;
+            Add(bar); y += 63;
         }
 
         // Group 1: PC network
-        var g1 = Ui.Group("1. PC network (car and PC must be on the same Wi-Fi)"); g1.Location = new Point(20, y); Add(g1); y += 26;
+        var g1 = Ui.Group("1. PC network (car and PC must be on the same Wi-Fi)"); g1.Location = new Point(20, y); Add(g1); y += 37;
         var nl = Ui.Text("NIC"); nl.Location = new Point(24, y + 4); Add(nl);
         var nic = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 460, Location = new Point(70, y) }; Add(nic);
-        var nr = Ui.Btn("Refresh", 70); nr.Location = new Point(540, y); Add(nr);
+        var nr = Ui.Btn("Refresh", 119); nr.Location = new Point(540, y); Add(nr);
         var ninfo = Ui.Sub1("PC IP:,    MAC:,    (all IPs are tried automatically)"); ninfo.Location = new Point(24, y + 34); Add(ninfo);
         void LoadNic()
         {
@@ -69,16 +69,16 @@ internal static class PageHome
         nic.SelectedIndexChanged += (s, e) => UpdNic();
         nr.Click += (s, e) => { LoadNic(); UpdNic(); };
         LoadNic(); UpdNic();
-        y += 70;
+        y += 101;
 
         // Group 2: dedicated USB drive
-        var g2 = Ui.Group("2. Cars on 200.11 and below - REMOVE_CMD drive (writes only the trailing N-2 sector, existing files are kept)"); g2.Location = new Point(20, y); Add(g2); y += 26;
+        var g2 = Ui.Group("2. Cars on 200.11 and below - REMOVE_CMD drive (writes only the trailing N-2 sector, existing files are kept)"); g2.Location = new Point(20, y); Add(g2); y += 37;
         var dl = Ui.Text("USB"); dl.Location = new Point(24, y + 4); Add(dl);
         var disk = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 460, Location = new Point(70, y) }; Add(disk);
-        var dr = Ui.Btn("Refresh USB", 84); dr.Location = new Point(540, y); Add(dr);
+        var dr = Ui.Btn("Refresh USB", 142); dr.Location = new Point(540, y); Add(dr);
         var dinfo = Ui.Sub1("Target LBA =, (total sectors, - 2); writes only the last 512 bytes, files are kept"); dinfo.Location = new Point(24, y + 34); Add(dinfo);
-        var bChk = Ui.Btn("Check sector", 84); bChk.Location = new Point(24, y + 60); Add(bChk);
-        var bRes = Ui.Btn("Restore orig. sector", 120); bRes.Location = new Point(114, y + 60); Add(bRes);
+        var bChk = Ui.Btn("Check sector", 142); bChk.Location = new Point(24, y + 60); Add(bChk);
+        var bRes = Ui.Btn("Restore orig. sector", 204); bRes.Location = new Point(176, y + 60); Add(bRes);
         void LoadDisks()
         {
             disk.Items.Clear(); disks.Clear();
@@ -109,18 +109,18 @@ internal static class PageHome
         dr.Click += (s, e) => { LoadDisks(); UpdDisk(); };
         DiskInfo? SelDisk() => (disk.SelectedIndex >= 0 && disk.SelectedIndex < disks.Count) ? disks[disk.SelectedIndex] : null;
         LoadDisks(); UpdDisk();
-        y += 100;
+        y += 145;
 
         // Group 2b: 300.12 LVM trigger drive (whole-disk 128 MiB, wipes the USB drive)
-        var g2b = Ui.Group("2b. 300.12 cars - LVM trigger drive (whole-disk 128 MiB, wipes the USB drive)"); g2b.Location = new Point(20, y); Add(g2b); y += 26;
+        var g2b = Ui.Group("2b. 300.12 cars - LVM trigger drive (whole-disk 128 MiB, wipes the USB drive)"); g2b.Location = new Point(20, y); Add(g2b); y += 37;
         var lvmSub = Ui.Sub1("2026.26.300.12 cars use the LVM trigger chain (malicious PV metadata → LBA0 loader → LBA 131072 agent), "
                            + "a separate path from the 200.11 REMOVE_CMD last-sector chain above: a USB drive can only be one or the other (once the whole disk is recognized as LVM2_member it is no longer isw_raid_member). "
                            + "Writing the whole-disk 128 MiB image wipes the drive's existing files (dedicated drive, ≥ 128 MiB).");
-        lvmSub.Location = new Point(24, y); lvmSub.MaximumSize = new Size(1040, 0); Add(lvmSub); y += 46;
-        var bLvm = Ui.Primary("Build 300.12 LVM trigger drive (whole-disk)", 240); bLvm.Location = new Point(24, y); Add(bLvm);
-        var bLvmChk = Ui.Btn("Check LVM drive", 110); bLvmChk.Location = new Point(274, y); Add(bLvmChk);
-        var lvmInfo = Ui.Sub1("REV_HOSTS in the image uses the NIC IP selected above (rebuild after changing Wi-Fi)"); lvmInfo.Location = new Point(394, y + 7); Add(lvmInfo);
-        y += 40;
+        lvmSub.Location = new Point(24, y); lvmSub.MaximumSize = new Size(1180, 0); Add(lvmSub); y += 66;
+        var bLvm = Ui.Primary("Build 300.12 LVM trigger drive (whole-disk)", 408); bLvm.Location = new Point(24, y); Add(bLvm);
+        var bLvmChk = Ui.Btn("Check LVM drive", 187); bLvmChk.Location = new Point(444, y); Add(bLvmChk);
+        var lvmInfo = Ui.Sub1("REV_HOSTS in the image uses the NIC IP selected above (rebuild after changing Wi-Fi)"); lvmInfo.Location = new Point(644, y + 7); Add(lvmInfo);
+        y += 58;
         // Chip: AMD (Ryzen) and Atom (Intel MCU2) have different lvm2 heap layouts, so the pe tuning in the metadata differs
         var lvmChipLbl = Ui.Sub1("Car chip"); lvmChipLbl.Location = new Point(24, y + 7); Add(lvmChipLbl);
         var lvmChip = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 170, Location = new Point(84, y) }; Add(lvmChip);
@@ -128,7 +128,7 @@ internal static class PageHome
         lvmChip.Items.Add("Atom (Intel MCU2 - ice)");
         lvmChip.SelectedIndex = 0;
         var lvmChipHint = Ui.Sub1("Wrong chip = pvscan exits after reading the metadata (loader never runs)"); lvmChipHint.Location = new Point(264, y + 7); Add(lvmChipHint);
-        y += 34;
+        y += 49;
         // Agent: SSH reverse-connect (default) / sector mailbox (no network; 10 seconds in the car, then back to the PC to see the result)
         var lvmAgentLbl = Ui.Sub1("Agent"); lvmAgentLbl.Location = new Point(24, y + 7); Add(lvmAgentLbl);
         var lvmAgent = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 420, Location = new Point(84, y) }; Add(lvmAgent);
@@ -137,34 +137,34 @@ internal static class PageHome
         lvmAgent.Items.Add("Sector mailbox + pre-embedded trigger command (fetches fixip.sh)");
         lvmAgent.SelectedIndex = 0;
         var lvmAgentHint = Ui.Sub1("Mailbox version: 10 seconds in the car → back to the PC → \"Check LVM drive\" to see the output area"); lvmAgentHint.Location = new Point(514, y + 7); Add(lvmAgentHint);
-        y += 44;
+        y += 63;
 
         // Group 3: one-click actions
-        var g3 = Ui.Group("3. One-click actions"); g3.Location = new Point(20, y); Add(g3); y += 26;
-        var bMake = Ui.Primary("One-click USB build + start SSH", 210); bMake.Location = new Point(24, y); Add(bMake);
-        var bSsh = Ui.Btn("Start SSH tunnel only", 130); bSsh.Location = new Point(246, y); Add(bSsh);
-        var bRoot = Ui.Btn("Open Root SSH", 120); bRoot.Location = new Point(386, y); Add(bRoot);
-        var bStat = Ui.Btn("Check status", 96); bStat.Location = new Point(516, y); Add(bStat);
-        var bDbg = Ui.Btn("Debug log", 110); bDbg.Location = new Point(620, y); Add(bDbg);
-        y += 40;
-        var bStop = Ui.Btn("Stop backend services", 110); bStop.Location = new Point(24, y); Add(bStop);
-        var status = Ui.Sub1(StatusText()); status.Location = new Point(150, y + 7); Add(status);
-        y += 42;
-        var logLbl = Ui.Sub1("Log (if \"Car tunnel 2200\" stays disconnected, click \"Debug log\" above to see whether the car fetched fixip.sh / reverse-connected to 2222)"); logLbl.Location = new Point(24, y); Add(logLbl); y += 20;
+        var g3 = Ui.Group("3. One-click actions"); g3.Location = new Point(20, y); Add(g3); y += 37;
+        var bMake = Ui.Primary("One-click USB build + start SSH", 357); bMake.Location = new Point(24, y); Add(bMake);
+        var bSsh = Ui.Btn("Start SSH tunnel only", 221); bSsh.Location = new Point(394, y); Add(bSsh);
+        var bRoot = Ui.Btn("Open Root SSH", 204); bRoot.Location = new Point(628, y); Add(bRoot);
+        var bStat = Ui.Btn("Check status", 163); bStat.Location = new Point(845, y); Add(bStat);
+        var bDbg = Ui.Btn("Debug log", 187); bDbg.Location = new Point(1020, y); Add(bDbg);
+        y += 58;
+        var bStop = Ui.Btn("Stop backend services", 187); bStop.Location = new Point(24, y); Add(bStop);
+        var status = Ui.Sub1(StatusText()); status.Location = new Point(224, y + 7); Add(status);
+        y += 60;
+        var logLbl = Ui.Sub1("Log (if \"Car tunnel 2200\" stays disconnected, click \"Debug log\" above to see whether the car fetched fixip.sh / reverse-connected to 2222)"); logLbl.Location = new Point(24, y); Add(logLbl); y += 29;
         var log = new TextBox
         {
             Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical,
-            Location = new Point(24, y), Width = 1040, Height = 200,
+            Location = new Point(24, y), Width = 1180, Height = 200,
             BackColor = Color.FromArgb(20, 20, 22), ForeColor = Color.Gainsboro,
             Font = new Font("Consolas", 9F), BorderStyle = BorderStyle.FixedSingle
         }; Add(log);
         void Log(string t) => log.AppendText($"[{DateTime.Now:HH:mm:ss}] {t}\r\n");
         void LogDiag() { foreach (var ln in ServiceMgr.DiagSummary().Split('\n')) { var s = ln.TrimEnd('\r'); if (s.Trim().Length > 0) Log(s); } }
-        y += 216;
+        y += 313;
         var usage = Ui.Sub1("Pick the path by firmware first: car Software → version is 2026.26.200.11 or below → use sections 2 + 3, \"One-click USB build + start SSH\" (last sector only, drive not wiped); "
                           + "2026.26.300.12 → use section 2b (whole-disk write, wipes the USB drive; leave it in the car 5-10 seconds before removing). The two chains are mutually exclusive: when the whole disk is recognized as LVM2_member, REMOVE_CMD will not trigger, and vice versa. "
                           + "PC and car must be on the same mutually reachable Wi-Fi; rebuild after changing Wi-Fi / IP.");
-        usage.Location = new Point(20, y); usage.MaximumSize = new Size(1040, 0); Add(usage);
+        usage.Location = new Point(20, y); usage.MaximumSize = new Size(1180, 0); Add(usage);
 
         void RefreshStatus() { status.Text = StatusText(); }
         bStat.Click += (s, e) => { RefreshStatus(); Log("Status: " + status.Text); LogDiag(); };

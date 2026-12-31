@@ -24,12 +24,12 @@ internal static class PageMcu
         int y = 16;
         void Add(Control c) => root.Controls.Add(c);
 
-        var h1 = Ui.H1("Car Patches"); h1.Location = new Point(20, y); Add(h1); y += 36;
+        var h1 = Ui.H1("Car Patches"); h1.Location = new Point(20, y); Add(h1); y += 52;
         var sub = Ui.Sub1("All of these modify the car's own binaries / libraries, bind-mount the result over the original, and restart the service; "
                         + "the /usr originals are untouched, and everything is lost on car reboot and must be re-run.");
-        sub.Location = new Point(20, y); Add(sub); y += 24;
+        sub.Location = new Point(20, y); Add(sub); y += 34;
         var sub2 = Ui.Sub1("Prerequisite: USB root done on page 1 and the SSH tunnel (:2200) connected.");
-        sub2.Location = new Point(20, y); Add(sub2); y += 30;
+        sub2.Location = new Point(20, y); Add(sub2); y += 43;
 
         // =============== A. Sentry playback ===============
         var ga = MakeGroup("A. Dashcam remote playback (QtCarServer)", ref y); Add(ga);
@@ -54,19 +54,19 @@ internal static class PageMcu
         var chipNf = Chip("No headlight flash", 630, 26); pa.Controls.Add(chipNf);
         var chipWf = Chip("Unlock all capabilities", 710, 26); pa.Controls.Add(chipWf);
         var liveInfo = Ui.Sub1(""); liveInfo.Location = new Point(820, 30); pa.Controls.Add(liveInfo);
-        var bLive = Ui.Btn("Live Sentry", 90); bLive.Location = new Point(500, 66); pa.Controls.Add(bLive);
-        var bLiveRevert = Ui.Btn("Rollback live", 90); bLiveRevert.Location = new Point(596, 66); pa.Controls.Add(bLiveRevert);
-        var bWf = Ui.Primary("Unlock all", 100); bWf.Location = new Point(700, 66); pa.Controls.Add(bWf);
-        var bWfRevert = Ui.Btn("Rollback unlock", 100); bWfRevert.Location = new Point(808, 66); pa.Controls.Add(bWfRevert);
+        var bLive = Ui.Btn("Live Sentry", 153); bLive.Location = new Point(500, 66); pa.Controls.Add(bLive);
+        var bLiveRevert = Ui.Btn("Rollback live", 153); bLiveRevert.Location = new Point(596, 66); pa.Controls.Add(bLiveRevert);
+        var bWf = Ui.Primary("Unlock all", 170); bWf.Location = new Point(700, 66); pa.Controls.Add(bWf);
+        var bWfRevert = Ui.Btn("Rollback unlock", 170); bWfRevert.Location = new Point(808, 66); pa.Controls.Add(bWfRevert);
 
-        var bStatus = Ui.Btn("Read status", 100); bStatus.Location = new Point(0, 66); pa.Controls.Add(bStatus);
-        var bApply = Ui.Primary("Enable", 100); bApply.Location = new Point(108, 66); pa.Controls.Add(bApply);
-        var bRevert = Ui.Btn("Rollback", 80); bRevert.Location = new Point(216, 66); pa.Controls.Add(bRevert);
-        var bLocate = Ui.Btn("Locate offsets (after firmware change)", 190); bLocate.Location = new Point(304, 66); pa.Controls.Add(bLocate);
+        var bStatus = Ui.Btn("Read status", 170); bStatus.Location = new Point(0, 66); pa.Controls.Add(bStatus);
+        var bApply = Ui.Primary("Enable", 170); bApply.Location = new Point(108, 66); pa.Controls.Add(bApply);
+        var bRevert = Ui.Btn("Rollback", 136); bRevert.Location = new Point(216, 66); pa.Controls.Add(bRevert);
+        var bLocate = Ui.Btn("Locate offsets (after firmware change)", 323); bLocate.Location = new Point(304, 66); pa.Controls.Add(bLocate);
 
         // Second row: no headlight flash (short-circuit at the headlightTimerTick entry; shares the QtCarServer copy with section A / unlock-all)
-        var bNf = Ui.Btn("No flash", 90); bNf.Location = new Point(0, 100); pa.Controls.Add(bNf);
-        var bNfRevert = Ui.Btn("Rollback no-flash", 100); bNfRevert.Location = new Point(96, 100); pa.Controls.Add(bNfRevert);
+        var bNf = Ui.Btn("No flash", 153); bNf.Location = new Point(0, 100); pa.Controls.Add(bNf);
+        var bNfRevert = Ui.Btn("Rollback no-flash", 170); bNfRevert.Location = new Point(96, 100); pa.Controls.Add(bNfRevert);
         var nfHint = Ui.Sub1("Replaces 3 bytes at the headlightTimerTick entry with 31 c0 c3 (xor eax,eax; ret, located by symbol name); "
                            + "only the headlight flash when the camera opens is disabled; approach lights / welcome lighting / high beam / turn signals stay stock.");
         nfHint.Location = new Point(300, 106); nfHint.MaximumSize = new Size(740, 0); pa.Controls.Add(nfHint);
@@ -88,7 +88,7 @@ internal static class PageMcu
         int subBH = subB.PreferredHeight;
         int bStatusY = subBH + 8;
 
-        var bCgStatus = Ui.Btn("Read status", 100); bCgStatus.Location = new Point(0, bStatusY); pb.Controls.Add(bCgStatus);
+        var bCgStatus = Ui.Btn("Read status", 170); bCgStatus.Location = new Point(0, bStatusY); pb.Controls.Add(bCgStatus);
         var cgSpin = Spin(112, bStatusY + 8); pb.Controls.Add(cgSpin);
 
         var rows = new List<GroupRow>();
@@ -100,7 +100,7 @@ internal static class PageMcu
 
             row.Dot = new Label
             {
-                Text = "●", AutoSize = true, Font = new Font("Microsoft YaHei UI", 10F),
+                Text = "●", AutoSize = true, Font = new Font("Segoe UI", 10F),
                 ForeColor = Ui.Sub, Location = new Point(0, 6)
             };
             row.Row.Controls.Add(row.Dot);
@@ -108,14 +108,14 @@ internal static class PageMcu
             var t = new Label
             {
                 Text = title, AutoSize = true, ForeColor = Ui.Fg,
-                Font = new Font("Microsoft YaHei UI", 9.5F, FontStyle.Bold), Location = new Point(18, 2)
+                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold), Location = new Point(18, 2)
             };
             row.Row.Controls.Add(t);
 
             var d = new Label
             {
                 Text = desc, AutoSize = true, ForeColor = Ui.Sub,
-                Font = new Font("Microsoft YaHei UI", 8.5F), Location = new Point(18, 24),
+                Font = new Font("Segoe UI", 8.5F), Location = new Point(18, 24),
                 MaximumSize = new Size(760, 0)
             };
             row.Row.Controls.Add(d);
@@ -126,12 +126,12 @@ internal static class PageMcu
             row.State = new Label
             {
                 Text = "Unknown", AutoSize = true, ForeColor = Ui.Sub,
-                Font = new Font("Microsoft YaHei UI", 9F), Location = new Point(800, 6)
+                Font = new Font("Segoe UI", 9F), Location = new Point(800, 6)
             };
             row.Row.Controls.Add(row.State);
 
-            row.Apply = Ui.Btn("Enable", 60); row.Apply.Location = new Point(880, 2); row.Row.Controls.Add(row.Apply);
-            row.Revert = Ui.Btn("Rollback", 60); row.Revert.Location = new Point(946, 2); row.Row.Controls.Add(row.Revert);
+            row.Apply = Ui.Btn("Enable", 102); row.Apply.Location = new Point(880, 2); row.Row.Controls.Add(row.Apply);
+            row.Revert = Ui.Btn("Rollback", 102); row.Revert.Location = new Point(946, 2); row.Row.Controls.Add(row.Revert);
 
             var sep = new Panel
             {
@@ -185,9 +185,9 @@ internal static class PageMcu
 
         // Reserve two lines of hint height so a wrapped sideHint does not cover the buttons
         int cBtnY = cRowY + 42;
-        var bSrRefresh = Ui.Btn("Read status", 100); bSrRefresh.Location = new Point(0, cBtnY); pc.Controls.Add(bSrRefresh);
-        var bSrApply = Ui.Primary("Enable SR enhancement", 150); bSrApply.Location = new Point(108, cBtnY); pc.Controls.Add(bSrApply);
-        var bSrRevert = Ui.Btn("Rollback to stock", 110); bSrRevert.Location = new Point(266, cBtnY); pc.Controls.Add(bSrRevert);
+        var bSrRefresh = Ui.Btn("Read status", 170); bSrRefresh.Location = new Point(0, cBtnY); pc.Controls.Add(bSrRefresh);
+        var bSrApply = Ui.Primary("Enable SR enhancement", 255); bSrApply.Location = new Point(108, cBtnY); pc.Controls.Add(bSrApply);
+        var bSrRevert = Ui.Btn("Rollback to stock", 187); bSrRevert.Location = new Point(266, cBtnY); pc.Controls.Add(bSrRevert);
         var cSpin = Spin(386, cBtnY + 8); pc.Controls.Add(cSpin);
 
         var srOut = OutBox(new Point(0, cBtnY + 42), 1044, 120, true); pc.Controls.Add(srOut);
@@ -212,9 +212,9 @@ internal static class PageMcu
         var dAutopark = Chip("Autopark", 500, 40); pd.Controls.Add(dAutopark);
         var dGaveup = Chip("VAPI reverted - writes stopped", 610, 40); pd.Controls.Add(dGaveup); dGaveup.Visible = false;
 
-        var bEapRefresh = Ui.Btn("Read status", 100); bEapRefresh.Location = new Point(0, 78); pd.Controls.Add(bEapRefresh);
-        var bEapApply = Ui.Primary("Enable EAP", 110); bEapApply.Location = new Point(108, 78); pd.Controls.Add(bEapApply);
-        var bEapRevert = Ui.Btn("Disable + restore", 110); bEapRevert.Location = new Point(226, 78); pd.Controls.Add(bEapRevert);
+        var bEapRefresh = Ui.Btn("Read status", 170); bEapRefresh.Location = new Point(0, 78); pd.Controls.Add(bEapRefresh);
+        var bEapApply = Ui.Primary("Enable EAP", 187); bEapApply.Location = new Point(108, 78); pd.Controls.Add(bEapApply);
+        var bEapRevert = Ui.Btn("Disable + restore", 187); bEapRevert.Location = new Point(226, 78); pd.Controls.Add(bEapRevert);
         var eSpin = Spin(346, 86); pd.Controls.Add(eSpin);
         var eapOut = OutBox(new Point(0, 120), 1044, 100, true); pd.Controls.Add(eapOut);
 
@@ -227,13 +227,13 @@ internal static class PageMcu
                          + "/home/tesla/.trs_state.json, and after a reboot this replays the list as recorded (Sentry playback / unlock-all / library patch groups / SR / EAP).");
         subE.Location = new Point(0, 0); subE.MaximumSize = new Size(1040, 0); pe.Controls.Add(subE);
 
-        var bRestoreStat = Ui.Btn("View record", 100); bRestoreStat.Location = new Point(0, 48); pe.Controls.Add(bRestoreStat);
-        var bRestore = Ui.Primary("Restore installed patches", 170); bRestore.Location = new Point(108, 48); pe.Controls.Add(bRestore);
+        var bRestoreStat = Ui.Btn("View record", 170); bRestoreStat.Location = new Point(0, 48); pe.Controls.Add(bRestoreStat);
+        var bRestore = Ui.Primary("Restore installed patches", 289); bRestore.Location = new Point(108, 48); pe.Controls.Add(bRestore);
         var rSpin = Spin(290, 56); pe.Controls.Add(rSpin);
         var restoreOut = OutBox(new Point(0, 88), 1044, 110, true); pe.Controls.Add(restoreOut);
 
         // =============== Footer note ===============
-        y += 8;
+        y += 11;
         var note = Ui.Sub1("Note: xpin, bind-mounts, flag files / patch copies stop working after a car reboot and must be re-run; "
                          + "a firmware update overwrites QtCarServer / libQtCarGUI / libApVizGodot, patch offsets may move, "
                          + "and status will show \"Unknown\". The Sentry live view (Live Camera) has a separate app-side region check that this page does not cover.");
@@ -675,9 +675,9 @@ internal static class PageMcu
         var box = new GroupBox
         {
             Text = title, Location = new Point(20, y), Width = 1080, Height = 330,
-            ForeColor = Ui.Sub, Font = new Font("Microsoft YaHei UI", 9F)
+            ForeColor = Ui.Sub, Font = new Font("Segoe UI", 9F)
         };
-        y += 338;
+        y += 490;
         return box;
     }
 
@@ -699,7 +699,7 @@ internal static class PageMcu
     {
         var l = new Label
         {
-            AutoSize = true, Font = new Font("Microsoft YaHei UI", 9F),
+            AutoSize = true, Font = new Font("Segoe UI", 9F),
             Padding = new Padding(6, 3, 6, 3), Location = new Point(x, y),
             ForeColor = Ui.Sub, BackColor = Color.FromArgb(44, 45, 49)
         };

@@ -44,22 +44,22 @@ internal static class PageAI
         void Add(Control c) => root.Controls.Add(c);
         Label Lbl(string t, int x, int yy, bool grp = false)
         {
-            var l = new Label { Text = t, AutoSize = true, ForeColor = grp ? Color.FromArgb(120, 190, 180) : Ui.Fg, Location = new Point(x, yy), Font = grp ? new Font("Microsoft YaHei UI", 9.5F, FontStyle.Bold) : new Font("Microsoft YaHei UI", 9F) };
+            var l = new Label { Text = t, AutoSize = true, ForeColor = grp ? Color.FromArgb(120, 190, 180) : Ui.Fg, Location = new Point(x, yy), Font = grp ? new Font("Segoe UI", 9.5F, FontStyle.Bold) : new Font("Segoe UI", 9F) };
             Add(l); return l;
         }
 
-        var h1 = Ui.H1("AI Assist"); h1.Location = new Point(20, y); Add(h1); y += 36;
-        var sub = Ui.Sub1("Use your own OpenAI-compatible API relay. The AI only picks editable items from the built-in candidates; writes still go through the car sdv and are verified by readback."); sub.Location = new Point(20, y); Add(sub); y += 30;
+        var h1 = Ui.H1("AI Assist"); h1.Location = new Point(20, y); Add(h1); y += 52;
+        var sub = Ui.Sub1("Use your own OpenAI-compatible API relay. The AI only picks editable items from the built-in candidates; writes still go through the car sdv and are verified by readback."); sub.Location = new Point(20, y); Add(sub); y += 43;
 
-        Lbl("API settings (stored only on this PC, not bundled into the EXE, never uploaded)", 20, y, true); y += 24;
-        Lbl("Relay URL", 24, y + 4); var baseBox = new TextBox { Location = new Point(100, y), Width = 600, Text = "https://your-relay/v1" }; Add(baseBox); y += 30;
-        Lbl("API Key", 24, y + 4); var keyBox = new TextBox { Location = new Point(100, y), Width = 600, Text = "" }; Add(keyBox); y += 30;
-        Lbl("Model", 24, y + 4); var modelBox = new TextBox { Location = new Point(100, y), Width = 600, Text = "" }; Add(modelBox); y += 34;
-        var bTest = Ui.Btn("Test conn.", 90); bTest.Location = new Point(24, y); Add(bTest);
-        var bDemo = Ui.Btn("Fill example", 90); bDemo.Location = new Point(122, y); Add(bDemo); y += 40;
+        Lbl("API settings (stored only on this PC, not bundled into the EXE, never uploaded)", 20, y, true); y += 34;
+        Lbl("Relay URL", 24, y + 4); var baseBox = new TextBox { Location = new Point(100, y), Width = 600, Text = "https://your-relay/v1" }; Add(baseBox); y += 43;
+        Lbl("API Key", 24, y + 4); var keyBox = new TextBox { Location = new Point(100, y), Width = 600, Text = "" }; Add(keyBox); y += 43;
+        Lbl("Model", 24, y + 4); var modelBox = new TextBox { Location = new Point(100, y), Width = 600, Text = "" }; Add(modelBox); y += 49;
+        var bTest = Ui.Btn("Test conn.", 153); bTest.Location = new Point(24, y); Add(bTest);
+        var bDemo = Ui.Btn("Fill example", 153); bDemo.Location = new Point(122, y); Add(bDemo); y += 58;
 
         Lbl("Request", 24, y + 4); var req = new TextBox { Location = new Point(100, y), Width = 600 }; Add(req);
-        var bMatch = Ui.Primary("Match", 96); bMatch.Location = new Point(712, y); Add(bMatch); y += 34;
+        var bMatch = Ui.Primary("Match", 163); bMatch.Location = new Point(712, y); Add(bMatch); y += 49;
         Lbl("Quick:", 24, y + 4); int bx = 80;
         // Button labels are English, but the query text stays the original Chinese:
         // the matcher below keys on Chinese keywords in the query and in catalog.tsv
@@ -70,9 +70,9 @@ internal static class PageAI
             b.Click += (s, e) => { req.Text = q; };
             bx += 118;
         }
-        y += 40;
+        y += 58;
 
-        var hint = Ui.Sub1(""); hint.Location = new Point(24, y); Add(hint); y += 26;
+        var hint = Ui.Sub1(""); hint.Location = new Point(24, y); Add(hint); y += 37;
 
         var cand = new CheckedListBox
         {
@@ -80,8 +80,8 @@ internal static class PageAI
             CheckOnClick = true, BackColor = Color.FromArgb(24, 24, 26), ForeColor = Color.Gainsboro,
             BorderStyle = BorderStyle.FixedSingle
         };
-        Add(cand); y += 232;
-        var bWrite = Ui.Primary("Write checked items", 160); bWrite.Location = new Point(24, y); Add(bWrite);
+        Add(cand); y += 336;
+        var bWrite = Ui.Primary("Write checked items", 272); bWrite.Location = new Point(24, y); Add(bWrite);
 
         var pool = Pool();
         var shown = new List<(string key, string desc, string module)>();

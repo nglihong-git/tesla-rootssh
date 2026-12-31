@@ -11,15 +11,15 @@ public class MainForm : Form
     public MainForm()
     {
         Text = "Tesla One-Click Root + SSH Tunnel";
-        Width = 1140;
-        Height = 800;
+        Width = 1280;
+        Height = 920;
         StartPosition = FormStartPosition.CenterScreen;
-        MinimumSize = new Size(1000, 700);
-        Font = new Font("Microsoft YaHei UI", 9F);
+        MinimumSize = new Size(1100, 760);
+        Font = new Font("Segoe UI", 9F);
         BackColor = Color.FromArgb(30, 31, 34);
 
         tabs.Dock = DockStyle.Fill;
-        tabs.Font = new Font("Microsoft YaHei UI", 9.5F);
+        tabs.Font = new Font("Segoe UI", 9.5F);
 
         tabs.TabPages.Add(Wrap("1. USB Drive / SSH Tunnel", PageHome.Build()));
         tabs.TabPages.Add(Wrap("2. Car Config Switches", PageConfig.Build()));
@@ -57,10 +57,10 @@ internal static class Ui
     public static readonly Color Sub = Color.FromArgb(160, 162, 168);
     public static readonly Color Accent = Color.FromArgb(76, 175, 120);
 
-    public static Label H1(string t) => new() { Text = t, AutoSize = true, Font = new Font("Microsoft YaHei UI", 16F, FontStyle.Bold), ForeColor = Color.White };
-    public static Label Sub1(string t) => new() { Text = t, AutoSize = true, ForeColor = Sub, Font = new Font("Microsoft YaHei UI", 9F) };
+    public static Label H1(string t) => new() { Text = t, AutoSize = true, Font = new Font("Segoe UI", 16F, FontStyle.Bold), ForeColor = Color.White };
+    public static Label Sub1(string t) => new() { Text = t, AutoSize = true, ForeColor = Sub, Font = new Font("Segoe UI", 9F) };
     public static Label Text(string t) => new() { Text = t, AutoSize = true, ForeColor = Fg };
-    public static Label Group(string t) => new() { Text = t, AutoSize = true, ForeColor = Color.FromArgb(120, 190, 180), Font = new Font("Microsoft YaHei UI", 9.5F, FontStyle.Bold) };
-    public static Button Btn(string t, int w = 0) { var b = new Button { Text = t, AutoSize = w == 0, Height = 30, ForeColor = Color.White, BackColor = Color.FromArgb(58, 60, 66), FlatStyle = FlatStyle.Flat }; if (w > 0) b.Width = w; b.FlatAppearance.BorderColor = Color.FromArgb(80, 82, 88); return b; }
+    public static Label Group(string t) => new() { Text = t, AutoSize = true, ForeColor = Color.FromArgb(120, 190, 180), Font = new Font("Segoe UI", 9.5F, FontStyle.Bold) };
+    public static Button Btn(string t, int w = 0) { var b = new Button { Text = t, AutoSize = w == 0, Height = 34, ForeColor = Color.White, BackColor = Color.FromArgb(58, 60, 66), FlatStyle = FlatStyle.Flat }; if (w > 0) b.Width = w; b.FlatAppearance.BorderColor = Color.FromArgb(80, 82, 88); return b; }
     public static Button Primary(string t, int w = 0) { var b = Btn(t, w); b.BackColor = Color.FromArgb(46, 160, 100); return b; }
 }

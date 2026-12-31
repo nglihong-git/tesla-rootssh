@@ -22,18 +22,18 @@ internal static class PageConfig
         void Add(Control c) => root.Controls.Add(c);
         
 
-        var h1 = Ui.H1("Car Config Switches"); h1.Location = new Point(20, y); Add(h1); y += 36;
-        var sub = Ui.Sub1("Once the SSH tunnel is connected, the full car config table is read automatically and turned into editable switches."); sub.Location = new Point(20, y); Add(sub); y += 30;
+        var h1 = Ui.H1("Car Config Switches"); h1.Location = new Point(20, y); Add(h1); y += 52;
+        var sub = Ui.Sub1("Once the SSH tunnel is connected, the full car config table is read automatically and turned into editable switches."); sub.Location = new Point(20, y); Add(sub); y += 43;
 
         var search = new TextBox { Location = new Point(70, y), Width = 210 }; Add(new Label { Text = "Search", AutoSize = true, ForeColor = Ui.Fg, Location = new Point(24, y + 4) }); Add(search);
         var kind = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(300, y), Width = 110 }; Add(kind);
         var mod = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(420, y), Width = 150 }; Add(mod);
         var onlyEdit = new CheckBox { Text = "Editable only", Checked = true, AutoSize = true, ForeColor = Ui.Fg, Location = new Point(585, y) }; Add(onlyEdit);
-        var reload = Ui.Btn("Reload", 90); reload.Location = new Point(690, y); Add(reload);
-        y += 34;
+        var reload = Ui.Btn("Reload", 153); reload.Location = new Point(690, y); Add(reload);
+        y += 49;
 
         var status = Ui.Sub1("Offline: built-in config table loaded; current car values are read automatically once the SSH tunnel connects"); status.Location = new Point(20, y); Add(status);
-        var countLbl = Ui.Sub1(""); countLbl.Location = new Point(860, y); Add(countLbl); y += 24;
+        var countLbl = Ui.Sub1(""); countLbl.Location = new Point(860, y); Add(countLbl); y += 34;
 
         var grid = new DataGridView
         {
@@ -54,15 +54,15 @@ internal static class PageConfig
         grid.Columns.Add("desc", "Description"); grid.Columns.Add("mod", "Module");
         grid.Columns[0].FillWeight = 30; grid.Columns[1].FillWeight = 190;
         grid.Columns[2].FillWeight = 55; grid.Columns[3].FillWeight = 220; grid.Columns[4].FillWeight = 70;
-        Add(grid); y += 312;
+        Add(grid); y += 452;
 
-        var detail = Ui.Sub1("Select any item above to toggle / restore / export it."); detail.Location = new Point(20, y); detail.MaximumSize = new Size(1044, 0); Add(detail); y += 30;
-        var bTrue = Ui.Primary("✓ On (true)", 120); bTrue.Location = new Point(20, y); Add(bTrue);
-        var bFalse = Ui.Btn("Off (false)", 120); bFalse.Location = new Point(150, y); Add(bFalse);
-        var bRestore = Ui.Btn("Restore initial", 130); bRestore.Location = new Point(280, y); Add(bRestore);
-        var bRestoreAll = Ui.Btn("Restore all initial", 130); bRestoreAll.Location = new Point(420, y); Add(bRestoreAll);
-        var bExport = Ui.Btn("Export table", 110); bExport.Location = new Point(560, y); Add(bExport);
-        y += 40;
+        var detail = Ui.Sub1("Select any item above to toggle / restore / export it."); detail.Location = new Point(20, y); detail.MaximumSize = new Size(1044, 0); Add(detail); y += 43;
+        var bTrue = Ui.Primary("✓ On (true)", 204); bTrue.Location = new Point(20, y); Add(bTrue);
+        var bFalse = Ui.Btn("Off (false)", 204); bFalse.Location = new Point(150, y); Add(bFalse);
+        var bRestore = Ui.Btn("Restore initial", 221); bRestore.Location = new Point(280, y); Add(bRestore);
+        var bRestoreAll = Ui.Btn("Restore all initial", 221); bRestoreAll.Location = new Point(420, y); Add(bRestoreAll);
+        var bExport = Ui.Btn("Export table", 187); bExport.Location = new Point(560, y); Add(bExport);
+        y += 58;
         var note = Ui.Sub1("Old values are recorded before any change; initial-read values are kept in backups. Some derived switches may revert automatically after a reboot."); note.Location = new Point(20, y); Add(note);
 
         LoadCatalog();

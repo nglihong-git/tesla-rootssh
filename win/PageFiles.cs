@@ -19,16 +19,16 @@ internal static class PageFiles
         int y = 12;
         void Add(Control c) => root.Controls.Add(c);
 
-        var h1 = Ui.H1("File Manager"); h1.Location = new Point(16, y); Add(h1); y += 36;
-        var sub = Ui.Sub1("Browse / edit / export / upload car files (tunnel must be connected). A .bak backup is made before saving."); sub.Location = new Point(16, y); Add(sub); y += 28;
+        var h1 = Ui.H1("File Manager"); h1.Location = new Point(16, y); Add(h1); y += 52;
+        var sub = Ui.Sub1("Browse / edit / export / upload car files (tunnel must be connected). A .bak backup is made before saving."); sub.Location = new Point(16, y); Add(sub); y += 40;
 
-        var up = Ui.Btn("↑ Up", 84); up.Location = new Point(16, y); Add(up);
-        var refresh = Ui.Btn("Refresh", 64); refresh.Location = new Point(106, y); Add(refresh);
+        var up = Ui.Btn("↑ Up", 142); up.Location = new Point(16, y); Add(up);
+        var refresh = Ui.Btn("Refresh", 108); refresh.Location = new Point(106, y); Add(refresh);
         var path = new TextBox { Location = new Point(176, y), Width = 520, Text = curPath }; Add(path);
-        var go = Ui.Btn("Go", 64); go.Location = new Point(702, y); Add(go);
-        var export = Ui.Btn("Export sel.", 90); export.Location = new Point(772, y); Add(export);
-        var upload = Ui.Btn("Upload...", 90); upload.Location = new Point(868, y); Add(upload);
-        y += 36;
+        var go = Ui.Btn("Go", 108); go.Location = new Point(702, y); Add(go);
+        var export = Ui.Btn("Export sel.", 153); export.Location = new Point(772, y); Add(export);
+        var upload = Ui.Btn("Upload...", 153); upload.Location = new Point(868, y); Add(upload);
+        y += 52;
 
         var split = new SplitContainer
         {
@@ -51,12 +51,12 @@ internal static class PageFiles
         };
         split.Panel2.Controls.Add(editor);
         Add(split);
-        y += 508;
+        y += 736;
 
-        var save = Ui.Primary("Save (.bak first)", 160); save.Location = new Point(16, y); Add(save);
-        var revert = Ui.Btn("Restore .bak", 90); revert.Location = new Point(186, y); Add(revert);
+        var save = Ui.Primary("Save (.bak first)", 272); save.Location = new Point(16, y); Add(save);
+        var revert = Ui.Btn("Restore .bak", 153); revert.Location = new Point(186, y); Add(revert);
         var status = Ui.Sub1(""); status.Location = new Point(290, y + 7); Add(status);
-        y += 42;
+        y += 60;
         var opened = Ui.Sub1("No file open"); opened.Location = new Point(16, y); Add(opened);
 
         void SetStatus(string t) => status.Text = t;
