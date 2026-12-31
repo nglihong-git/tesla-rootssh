@@ -33,7 +33,7 @@ internal static class PageMcu
 
         // =============== A. Sentry playback ===============
         var ga = MakeGroup("A. Dashcam remote playback (QtCarServer)", ref y); Add(ga);
-        var pa = new Panel { Location = new Point(8, 20), Width = 1240, Height = 330 };
+        var pa = new Panel { Location = new Point(8, 20), Width = 1240, Height = 400 };
         ga.Controls.Add(pa);
         // One extra row for the "no headlight flash" buttons, so size to content (MakeGroup's fixed 330 height would clip the output box)
         ga.Height = 20 + pa.Height + 12;
@@ -46,34 +46,34 @@ internal static class PageMcu
         subA.Location = new Point(0, 0); subA.MaximumSize = new Size(1220, 0); pa.Controls.Add(subA);
 
         var chipXpin = Chip("xpin off", 0, 26); pa.Controls.Add(chipXpin);
-        var chipBin = Chip("Patch file present", 110, 26); pa.Controls.Add(chipBin);
-        var chipMount = Chip("bind-mounted", 220, 26); pa.Controls.Add(chipMount);
-        var chipFlag = Chip("Flag file", 350, 26); pa.Controls.Add(chipFlag);
-        var chipGui = Chip("GUI guard", 450, 26); pa.Controls.Add(chipGui);
-        var chipLive = Chip("Live Sentry", 540, 26); pa.Controls.Add(chipLive);
-        var chipNf = Chip("No headlight flash", 630, 26); pa.Controls.Add(chipNf);
-        var chipWf = Chip("Unlock all capabilities", 710, 26); pa.Controls.Add(chipWf);
+        var chipBin = Chip("Patch file present", 120, 26); pa.Controls.Add(chipBin);
+        var chipMount = Chip("bind-mounted", 300, 26); pa.Controls.Add(chipMount);
+        var chipFlag = Chip("Flag file", 460, 26); pa.Controls.Add(chipFlag);
+        var chipGui = Chip("GUI guard", 570, 26); pa.Controls.Add(chipGui);
+        var chipLive = Chip("Live Sentry", 690, 26); pa.Controls.Add(chipLive);
+        var chipNf = Chip("No headlight flash", 820, 26); pa.Controls.Add(chipNf);
+        var chipWf = Chip("Unlock all capabilities", 1000, 26); pa.Controls.Add(chipWf);
         var liveInfo = Ui.Sub1(""); liveInfo.Location = new Point(820, 30); pa.Controls.Add(liveInfo);
-        var bLive = Ui.Btn("Live Sentry", 153); bLive.Location = new Point(660, 66); pa.Controls.Add(bLive);
-        var bLiveRevert = Ui.Btn("Rollback live", 153); bLiveRevert.Location = new Point(826, 66); pa.Controls.Add(bLiveRevert);
-        var bWf = Ui.Primary("Unlock all", 170); bWf.Location = new Point(992, 66); pa.Controls.Add(bWf);
-        var bWfRevert = Ui.Btn("Rollback unlock", 170); bWfRevert.Location = new Point(992, 112); pa.Controls.Add(bWfRevert);
+        var bLive = Ui.Btn("Live Sentry", 153); bLive.Location = new Point(512, 66); pa.Controls.Add(bLive);
+        var bLiveRevert = Ui.Btn("Rollback live", 153); bLiveRevert.Location = new Point(677, 66); pa.Controls.Add(bLiveRevert);
+        var bWf = Ui.Primary("Unlock all", 170); bWf.Location = new Point(842, 66); pa.Controls.Add(bWf);
+        var bWfRevert = Ui.Btn("Rollback unlock", 170); bWfRevert.Location = new Point(1024, 66); pa.Controls.Add(bWfRevert);
 
         var bStatus = Ui.Btn("Read status", 170); bStatus.Location = new Point(0, 66); pa.Controls.Add(bStatus);
         var bApply = Ui.Primary("Enable", 170); bApply.Location = new Point(182, 66); pa.Controls.Add(bApply);
         var bRevert = Ui.Btn("Rollback", 136); bRevert.Location = new Point(364, 66); pa.Controls.Add(bRevert);
-        var bLocate = Ui.Btn("Locate offsets (after firmware change)", 323); bLocate.Location = new Point(512, 112); pa.Controls.Add(bLocate);
+        var bLocate = Ui.Btn("Locate offsets (after firmware change)", 323); bLocate.Location = new Point(512, 118); pa.Controls.Add(bLocate);
 
         // Second row: no headlight flash (short-circuit at the headlightTimerTick entry; shares the QtCarServer copy with section A / unlock-all)
-        var bNf = Ui.Btn("No flash", 153); bNf.Location = new Point(0, 100); pa.Controls.Add(bNf);
-        var bNfRevert = Ui.Btn("Rollback no-flash", 170); bNfRevert.Location = new Point(165, 100); pa.Controls.Add(bNfRevert);
+        var bNf = Ui.Btn("No flash", 153); bNf.Location = new Point(0, 118); pa.Controls.Add(bNf);
+        var bNfRevert = Ui.Btn("Rollback no-flash", 170); bNfRevert.Location = new Point(165, 118); pa.Controls.Add(bNfRevert);
         var nfHint = Ui.Sub1("Replaces 3 bytes at the headlightTimerTick entry with 31 c0 c3 (xor eax,eax; ret, located by symbol name); "
                            + "only the headlight flash when the camera opens is disabled; approach lights / welcome lighting / high beam / turn signals stay stock.");
-        nfHint.Location = new Point(350, 106); nfHint.MaximumSize = new Size(740, 0); pa.Controls.Add(nfHint);
+        nfHint.Location = new Point(0, 168); nfHint.MaximumSize = new Size(1220, 0); pa.Controls.Add(nfHint);
         var spin = Spin(202, 108); pa.Controls.Add(spin);
 
-        var locateBox = OutBox(new Point(0, 138), 1044, 78, false); pa.Controls.Add(locateBox);
-        var output = OutBox(new Point(0, 224), 1044, 90, true); pa.Controls.Add(output);
+        var locateBox = OutBox(new Point(0, 205), 1220, 78, false); pa.Controls.Add(locateBox);
+        var output = OutBox(new Point(0, 295), 1220, 90, true); pa.Controls.Add(output);
 
         // =============== B. Library patch groups ===============
         var groupList = LoadGroups();

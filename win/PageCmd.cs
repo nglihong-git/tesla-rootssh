@@ -19,7 +19,7 @@ internal static class PageCmd
         var sub = Ui.Sub1("Enter any single-line Linux command, press Enter or click \"Send (Enter)\", and it runs on the car over SSH with output/errors shown live."); sub.Location = new Point(20, y); Add(sub); y += 43;
 
         Add(new Label { Text = "Quick fill:", AutoSize = true, ForeColor = Ui.Sub, Location = new Point(20, y + 4) });
-        var input = new TextBox { Location = new Point(20, y + 28), Width = 820 };
+        var input = new TextBox { Location = new Point(20, y + 52), Width = 820 };
         int bx = 130;
         foreach (var (t, c) in new[]
         {
@@ -31,7 +31,7 @@ internal static class PageCmd
             b.Click += (s, e) => { input.Text = c; input.Focus(); input.SelectionStart = c.Length; };
             bx += 150;
         }
-        y += 40; Add(input);
+        y += 52; Add(input);
         var send = Ui.Primary("Send (Enter)", 187); send.Location = new Point(855, y); Add(send);
         var stop = Ui.Btn("Stop", 119); stop.Location = new Point(1055, y); Add(stop);
         var clr = Ui.Btn("Clear", 119); clr.Location = new Point(1185, y); Add(clr);
