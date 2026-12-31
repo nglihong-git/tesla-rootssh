@@ -43,8 +43,8 @@ internal static class PageHome
         // Group 1: PC network
         var g1 = Ui.Group("1. PC network (car and PC must be on the same Wi-Fi)"); g1.Location = new Point(20, y); Add(g1); y += 37;
         var nl = Ui.Text("NIC"); nl.Location = new Point(24, y + 4); Add(nl);
-        var nic = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 460, Location = new Point(70, y) }; Add(nic);
-        var nr = Ui.Btn("Refresh", 119); nr.Location = new Point(540, y); Add(nr);
+        var nic = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 520, Location = new Point(90, y) }; Add(nic);
+        var nr = Ui.Btn("Refresh", 119); nr.Location = new Point(625, y); Add(nr);
         var ninfo = Ui.Sub1("PC IP:,    MAC:,    (all IPs are tried automatically)"); ninfo.Location = new Point(24, y + 34); Add(ninfo);
         void LoadNic()
         {
@@ -74,8 +74,8 @@ internal static class PageHome
         // Group 2: dedicated USB drive
         var g2 = Ui.Group("2. Cars on 200.11 and below - REMOVE_CMD drive (writes only the trailing N-2 sector, existing files are kept)"); g2.Location = new Point(20, y); Add(g2); y += 37;
         var dl = Ui.Text("USB"); dl.Location = new Point(24, y + 4); Add(dl);
-        var disk = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 460, Location = new Point(70, y) }; Add(disk);
-        var dr = Ui.Btn("Refresh USB", 142); dr.Location = new Point(540, y); Add(dr);
+        var disk = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 520, Location = new Point(90, y) }; Add(disk);
+        var dr = Ui.Btn("Refresh USB", 142); dr.Location = new Point(625, y); Add(dr);
         var dinfo = Ui.Sub1("Target LBA =, (total sectors, - 2); writes only the last 512 bytes, files are kept"); dinfo.Location = new Point(24, y + 34); Add(dinfo);
         var bChk = Ui.Btn("Check sector", 142); bChk.Location = new Point(24, y + 60); Add(bChk);
         var bRes = Ui.Btn("Restore orig. sector", 204); bRes.Location = new Point(176, y + 60); Add(bRes);
@@ -116,27 +116,27 @@ internal static class PageHome
         var lvmSub = Ui.Sub1("2026.26.300.12 cars use the LVM trigger chain (malicious PV metadata → LBA0 loader → LBA 131072 agent), "
                            + "a separate path from the 200.11 REMOVE_CMD last-sector chain above: a USB drive can only be one or the other (once the whole disk is recognized as LVM2_member it is no longer isw_raid_member). "
                            + "Writing the whole-disk 128 MiB image wipes the drive's existing files (dedicated drive, ≥ 128 MiB).");
-        lvmSub.Location = new Point(24, y); lvmSub.MaximumSize = new Size(1180, 0); Add(lvmSub); y += 66;
+        lvmSub.Location = new Point(24, y); lvmSub.MaximumSize = new Size(1180, 0); Add(lvmSub); y += 100;
         var bLvm = Ui.Primary("Build 300.12 LVM trigger drive (whole-disk)", 408); bLvm.Location = new Point(24, y); Add(bLvm);
         var bLvmChk = Ui.Btn("Check LVM drive", 187); bLvmChk.Location = new Point(444, y); Add(bLvmChk);
         var lvmInfo = Ui.Sub1("REV_HOSTS in the image uses the NIC IP selected above (rebuild after changing Wi-Fi)"); lvmInfo.Location = new Point(644, y + 7); Add(lvmInfo);
         y += 58;
         // Chip: AMD (Ryzen) and Atom (Intel MCU2) have different lvm2 heap layouts, so the pe tuning in the metadata differs
         var lvmChipLbl = Ui.Sub1("Car chip"); lvmChipLbl.Location = new Point(24, y + 7); Add(lvmChipLbl);
-        var lvmChip = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 170, Location = new Point(84, y) }; Add(lvmChip);
+        var lvmChip = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 230, Location = new Point(110, y) }; Add(lvmChip);
         lvmChip.Items.Add("AMD (Ryzen - infoz)");
         lvmChip.Items.Add("Atom (Intel MCU2 - ice)");
         lvmChip.SelectedIndex = 0;
-        var lvmChipHint = Ui.Sub1("Wrong chip = pvscan exits after reading the metadata (loader never runs)"); lvmChipHint.Location = new Point(264, y + 7); Add(lvmChipHint);
+        var lvmChipHint = Ui.Sub1("Wrong chip = pvscan exits after reading the metadata (loader never runs)"); lvmChipHint.Location = new Point(355, y + 7); Add(lvmChipHint);
         y += 49;
         // Agent: SSH reverse-connect (default) / sector mailbox (no network; 10 seconds in the car, then back to the PC to see the result)
         var lvmAgentLbl = Ui.Sub1("Agent"); lvmAgentLbl.Location = new Point(24, y + 7); Add(lvmAgentLbl);
-        var lvmAgent = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 420, Location = new Point(84, y) }; Add(lvmAgent);
+        var lvmAgent = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 520, Location = new Point(110, y) }; Add(lvmAgent);
         lvmAgent.Items.Add("SSH reverse-connect (needs local HTTP 8000 + 2222)");
         lvmAgent.Items.Add("Sector mailbox (pre-embedded id; uname -a, no network)");
         lvmAgent.Items.Add("Sector mailbox + pre-embedded trigger command (fetches fixip.sh)");
         lvmAgent.SelectedIndex = 0;
-        var lvmAgentHint = Ui.Sub1("Mailbox version: 10 seconds in the car → back to the PC → \"Check LVM drive\" to see the output area"); lvmAgentHint.Location = new Point(514, y + 7); Add(lvmAgentHint);
+        var lvmAgentHint = Ui.Sub1("Mailbox version: 10 seconds in the car → back to the PC → \"Check LVM drive\" to see the output area"); lvmAgentHint.Location = new Point(645, y + 7); Add(lvmAgentHint);
         y += 63;
 
         // Group 3: one-click actions
