@@ -245,7 +245,7 @@ static int32_t msc_write(uint32_t lba, uint32_t offset, uint8_t *buffer, uint32_
     }
   }
 
-  // LBA 131329 byte 0: loader's `printf L` — the first sign the overflow hit its target.
+  // LBA 131329 byte 0: loader's `printf L`, the first sign the overflow hit its target.
   uint64_t mo = (uint64_t)RAN_LBA * SECTOR_SIZE;
   if (pos <= mo && end > mo) {
     g_ran_mark = buffer[(size_t)(mo - pos)];

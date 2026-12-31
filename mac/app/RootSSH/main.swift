@@ -600,7 +600,7 @@ extension Backend {
                 let name = (st["step"] as? String) ?? ""
                 let det = (st["detail"] as? String) ?? ""
                 out += "\n\(mark) \(name)"
-                if !det.isEmpty { out += "  — \(det)" }
+                if !det.isEmpty { out += " , \(det)" }
             }
         }
         if let checks = j["checks"] as? [[String: Any]] {
@@ -1002,7 +1002,7 @@ struct HomeView: View {
                             }.labelsHidden()
                             Button("Refresh") { Task { await backend.refreshNics() } }
                         }
-                        Text("Computer IP: \(curNic?.ip ?? "—")    MAC: \(curNic?.mac ?? "—")    (all IPs are tried automatically)")
+                        Text("Computer IP: \(curNic?.ip ?? "-")    MAC: \(curNic?.mac ?? "-")    (all IPs are tried automatically)")
                             .font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
                     }.padding(4)
                 } label: { Label("1. Computer network (car and computer must be on the same Wi-Fi)", systemImage: "wifi") }
@@ -1017,7 +1017,7 @@ struct HomeView: View {
                             }.labelsHidden()
                             Button("Refresh USB drive") { Task { await backend.refreshDisks() } }
                         }
-                        Text("Target LBA = \(curDisk?.lba.map(String.init) ?? "—") (total sectors \(curDisk?.sectors.map(String.init) ?? "—") - 2, sector \(curDisk?.bps.map(String.init) ?? "512") bytes); only the last 512 bytes are written, files are not erased")
+                        Text("Target LBA = \(curDisk?.lba.map(String.init) ?? "-") (total sectors \(curDisk?.sectors.map(String.init) ?? "-") - 2, sector \(curDisk?.bps.map(String.init) ?? "512") bytes); only the last 512 bytes are written, files are not erased")
                             .font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
                         HStack(spacing: 10) {
                             Button("Sector check") { Task { await backend.inspectDisk() } }

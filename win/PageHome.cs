@@ -45,7 +45,7 @@ internal static class PageHome
         var nl = Ui.Text("NIC"); nl.Location = new Point(24, y + 4); Add(nl);
         var nic = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 460, Location = new Point(70, y) }; Add(nic);
         var nr = Ui.Btn("Refresh", 70); nr.Location = new Point(540, y); Add(nr);
-        var ninfo = Ui.Sub1("PC IP: —    MAC: —    (all IPs are tried automatically)"); ninfo.Location = new Point(24, y + 34); Add(ninfo);
+        var ninfo = Ui.Sub1("PC IP:,    MAC:,    (all IPs are tried automatically)"); ninfo.Location = new Point(24, y + 34); Add(ninfo);
         void LoadNic()
         {
             nic.Items.Clear(); nics.Clear(); allIps.Clear();
@@ -76,7 +76,7 @@ internal static class PageHome
         var dl = Ui.Text("USB"); dl.Location = new Point(24, y + 4); Add(dl);
         var disk = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 460, Location = new Point(70, y) }; Add(disk);
         var dr = Ui.Btn("Refresh USB", 84); dr.Location = new Point(540, y); Add(dr);
-        var dinfo = Ui.Sub1("Target LBA = — (total sectors — - 2); writes only the last 512 bytes, files are kept"); dinfo.Location = new Point(24, y + 34); Add(dinfo);
+        var dinfo = Ui.Sub1("Target LBA =, (total sectors, - 2); writes only the last 512 bytes, files are kept"); dinfo.Location = new Point(24, y + 34); Add(dinfo);
         var bChk = Ui.Btn("Check sector", 84); bChk.Location = new Point(24, y + 60); Add(bChk);
         var bRes = Ui.Btn("Restore orig. sector", 120); bRes.Location = new Point(114, y + 60); Add(bRes);
         void LoadDisks()
@@ -103,7 +103,7 @@ internal static class PageHome
                     txt = $"Target LBA = {d.Lba} (WMI total sectors {d.Sectors} - 2, could not read device geometry: {gerr}); writes only the last 512 bytes, files are kept";
                 dinfo.Text = txt;
             }
-            else dinfo.Text = "Target LBA = — (total sectors — - 2); writes only the last 512 bytes, files are kept";
+            else dinfo.Text = "Target LBA =, (total sectors, - 2); writes only the last 512 bytes, files are kept";
         }
         disk.SelectedIndexChanged += (s, e) => UpdDisk();
         dr.Click += (s, e) => { LoadDisks(); UpdDisk(); };

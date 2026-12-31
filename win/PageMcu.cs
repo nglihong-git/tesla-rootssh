@@ -734,7 +734,7 @@ internal static class PageMcu
                     string name = st.TryGetProperty("step", out var sn) ? sn.GetString() ?? "" : "";
                     string det = st.TryGetProperty("detail", out var sd) ? sd.GetString() ?? "" : "";
                     sb.Append('\n').Append(ok ? "✅ " : "❌ ").Append(name);
-                    if (det != "") sb.Append("  — ").Append(det);
+                    if (det != "") sb.Append(" , ").Append(det);
                 }
             }
             if (r.TryGetProperty("checks", out var checks) && checks.ValueKind == JsonValueKind.Array)
@@ -804,11 +804,11 @@ internal static class PageMcu
             bool live = st.TryGetProperty("live", out var v3) && v3.ValueKind == JsonValueKind.True;
             bool eap = st.TryGetProperty("eap", out var v4) && v4.ValueKind == JsonValueKind.True;
             bool nf = st.TryGetProperty("noflash", out var v5) && v5.ValueKind == JsonValueKind.True;
-            sb.Append("Sentry playback: ").Append(mcu ? "recorded" : "—");
-            sb.Append("   Unlock all capabilities: ").Append(wf ? "recorded" : "—");
-            sb.Append("   No headlight flash: ").Append(nf ? "recorded" : "—");
-            sb.Append("   Live Sentry: ").Append(live ? "recorded" : "—");
-            sb.Append("   EAP: ").Append(eap ? "recorded" : "—").AppendLine();
+            sb.Append("Sentry playback: ").Append(mcu ? "recorded" : "-");
+            sb.Append("   Unlock all capabilities: ").Append(wf ? "recorded" : "-");
+            sb.Append("   No headlight flash: ").Append(nf ? "recorded" : "-");
+            sb.Append("   Live Sentry: ").Append(live ? "recorded" : "-");
+            sb.Append("   EAP: ").Append(eap ? "recorded" : "-").AppendLine();
             if (st.TryGetProperty("groups", out var g) && g.ValueKind == JsonValueKind.Array)
             {
                 var gs = new List<string>();
