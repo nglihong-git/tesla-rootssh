@@ -36,8 +36,8 @@ internal static class DebugLog
             ForeColor = Color.Gainsboro,
             Font = new Font("Consolas", 9F)
         };
-        var btnRef = Ui.Btn("Refresh", 80); btnRef.Location = new Point(12, 56);
-        var btnOpen = Ui.Btn("Open log folder", 140); btnOpen.Location = new Point(100, 56);
+        var btnRef = Ui.Btn("Refresh", 136); btnRef.Location = new Point(12, 56);
+        var btnOpen = Ui.Btn("Open log folder", 238); btnOpen.Location = new Point(100, 56);
         var hint = Ui.Sub1("Hint: car never fetched fixip.sh = USB trigger/network not getting through; fetched but no reverse-connect to 2222 = firewall or wrong IP; reverse-connected but auth ok=False = key mismatch.");
         hint.Location = new Point(250, 62);
         top.Controls.Add(info); top.Controls.Add(btnRef); top.Controls.Add(btnOpen); top.Controls.Add(hint);
