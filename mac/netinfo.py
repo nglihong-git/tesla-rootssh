@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""获取本机(PC) 的局域网 IPv4 列表与 MAC，供生成 fixip.sh / 触发命令使用。跨平台(macOS/Linux)。"""
+"""Get this machine's (PC) LAN IPv4 list and MAC, for generating fixip.sh / the trigger command. Cross-platform (macOS/Linux)."""
 import re
 import subprocess
 
 
 def get_interfaces():
-    """返回 [(ifname, ipv4, mac)]，只含有 IPv4 的接口。"""
+    """Return [(ifname, ipv4, mac)], only interfaces that have IPv4."""
     out = subprocess.run(['ifconfig'], capture_output=True, text=True).stdout
     res = []
     cur = mac = ip = None
@@ -31,7 +31,7 @@ def get_interfaces():
 
 
 def _private(ip):
-    """RFC1918 私有地址：10/8, 172.16-31/12, 192.168/16。"""
+    """RFC1918 private address: 10/8, 172.16-31/12, 192.168/16."""
     p = ip.split('.')
     try:
         a, b = int(p[0]), int(p[1])
@@ -51,7 +51,7 @@ def _usable(ip):
 
 
 def primary_ip():
-    """默认路由所在接口的私有 IP（最可能与车机同网段）。"""
+    """Private IP of the interface holding the default route (most likely on the same subnet as the car)."""
     try:
         out = subprocess.run(['route', '-n', 'get', 'default'],
                              capture_output=True, text=True).stdout
@@ -67,7 +67,7 @@ def primary_ip():
 
 
 def pc_ips():
-    """待尝试的 PC IPv4 列表：默认路由网卡优先，其次其它私有地址（排除公网/回环/链路本地）。"""
+    """PC IPv4 list to try: default-route NIC first, then other private addresses (excluding public/loopback/link-local)."""
     allp = [ip for _, ip, _ in get_interfaces() if _usable(ip) and _private(ip)]
     prim = primary_ip()
     out = []
@@ -80,7 +80,7 @@ def pc_ips():
 
 
 def pc_mac():
-    """默认路由接口的 MAC（车机 ARP 表里能看到的那块网卡）；退而取第一个私有 IP 网卡。"""
+    """MAC of the default-route interface (the NIC visible in the car's ARP table); falls back to the first private-IP NIC."""
     prim = primary_ip()
     for name, ip, mac in get_interfaces():
         if ip == prim and mac:
@@ -92,7 +92,7 @@ def pc_mac():
 
 
 def list_nics():
-    """供 UI 网卡下拉：返回 [{name, ip, mac, private}]，只列有 IPv4 的网卡。"""
+    """For the UI NIC dropdown: return [{name, ip, mac, private}], listing only NICs with IPv4."""
     out = []
     for name, ip, mac in get_interfaces():
         if not _usable(ip):

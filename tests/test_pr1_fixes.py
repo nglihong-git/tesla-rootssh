@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PR #1 通用修复回归测试（P0/P1/P2/P3 + 原测试盲区；不含 fork 专有自定义组件）。"""
+"""PR #1 general-fix regression tests (P0/P1/P2/P3 + former test blind spots; excludes fork-specific custom components)."""
 import json
 import os
 import sys
@@ -24,7 +24,7 @@ def _legacy_ok(**kw):
     return d
 
 
-# 真实 Linux /proc/self/mountinfo 行（字段：id parent major:minor root mntopts ... - fstype source superopts）
+# Real Linux /proc/self/mountinfo lines (fields: id parent major:minor root mntopts ... - fstype source superopts)
 MI_ROOT = (
     "36 35 98:0 / / rw,relatime shared:1 - ext4 /dev/mmcblk0p8 rw\n"
     "37 36 0:45 / /home rw,relatime shared:2 - tmpfs tmpfs rw\n"
@@ -389,7 +389,7 @@ class TestLegacyCleanup(unittest.TestCase):
         self.assertTrue(r["exists_after"])
         self.assertEqual(len(r["mounts"]), 1)
         self.assertEqual(len(r["remaining"]), 1)
-        self.assertIn("未清干净", r["detail"])
+        self.assertIn("not fully cleaned up", r["detail"])
         self.assertFalse(any("rm -rf /var/car-menu" in c for c in cmds), cmds)
 
     def test_legacy_cleanup_reports_rm_failure(self):
@@ -407,7 +407,7 @@ class TestLegacyCleanup(unittest.TestCase):
         self.assertFalse(r["ok"])
         self.assertFalse(r["removed"])
         self.assertTrue(r["exists_after"])
-        self.assertIn("删除 /var/car-menu 失败", r["detail"])
+        self.assertIn("Failed to delete /var/car-menu", r["detail"])
 
     def test_legacy_cleanup_no_residual(self):
         cmds = []
@@ -498,7 +498,7 @@ class TestWebcamFullAndApplyDeferred(unittest.TestCase):
         self.assertEqual(res["services"], ["qtcar", "qtcar-carserver", "qtcar-vehicle"])
         self.assertTrue(any("stat -c '%d:%i'" in c and "mount --bind" in c for c in cmds), cmds)
         self.assertFalse(any("FEATURE_CamViewerServiceEnabled" in c for c in cmds), cmds)
-        self.assertTrue(any("延后到统一重启后" in s["step"] for s in res["steps"]))
+        self.assertTrue(any("deferred until after the combined restart" in s["step"] for s in res["steps"]))
         self.assertFalse(any("sv start qtcar-carserver" in c or "sv restart qtcar-carserver" in c
                              for c in cmds), cmds)
 
@@ -567,13 +567,13 @@ class TestWebcamFullAndApplyDeferred(unittest.TestCase):
 
         def fake_live(do_restart=True, defer_restart=False):
             live_calls.append((do_restart, defer_restart))
-            return [{"step": "实时画面", "ok": True}], True
+            return [{"step": "Live Camera", "ok": True}], True
 
         with mock.patch.object(mcu_mod, "tunnel_up", return_value=True), \
                 mock.patch.object(mcu_mod, "ssh_ok", side_effect=fake), \
                 mock.patch.object(mcu_mod, "xpin_off", return_value=(True, "ok", False)), \
                 mock.patch.object(mcu_mod, "apply_gui",
-                                  return_value=([{"step": "GUI 守卫", "ok": True}], [], True)), \
+                                  return_value=([{"step": "GUI guard", "ok": True}], [], True)), \
                 mock.patch.object(mcu_mod, "apply_live", side_effect=fake_live), \
                 mock.patch.object(mcu_mod, "_state_flag", return_value=False), \
                 mock.patch.object(mcu_mod, "note_state"):
@@ -582,7 +582,7 @@ class TestWebcamFullAndApplyDeferred(unittest.TestCase):
         self.assertEqual(res["services"], ["hermes-livestream", "qtcar", "qtcar-carserver"])
         self.assertIn((False, True), live_calls)
         self.assertFalse(any("FEATURE_CamViewerServiceEnabled" in c for c in cmds), cmds)
-        self.assertTrue(any("延后到统一重启后" in s["step"] for s in res["steps"]))
+        self.assertTrue(any("deferred until after the combined restart" in s["step"] for s in res["steps"]))
         self.assertFalse(any("sv start qtcar-carserver" in c or "sv restart qtcar-carserver" in c
                              for c in cmds), cmds)
 
@@ -593,13 +593,13 @@ class TestWebcamFullAndApplyDeferred(unittest.TestCase):
 
         def fake_live(do_restart=True, defer_restart=False):
             live_calls.append((do_restart, defer_restart))
-            return [{"step": "实时画面", "ok": True}], True
+            return [{"step": "Live Camera", "ok": True}], True
 
         with mock.patch.object(mcu_mod, "tunnel_up", return_value=True), \
                 mock.patch.object(mcu_mod, "ssh_ok", side_effect=fake), \
                 mock.patch.object(mcu_mod, "xpin_off", return_value=(True, "ok", False)), \
                 mock.patch.object(mcu_mod, "apply_gui",
-                                  return_value=([{"step": "GUI 守卫", "ok": True}], [], True)), \
+                                  return_value=([{"step": "GUI guard", "ok": True}], [], True)), \
                 mock.patch.object(mcu_mod, "apply_live", side_effect=fake_live), \
                 mock.patch.object(mcu_mod, "_state_flag", return_value=False), \
                 mock.patch.object(mcu_mod, "note_state"):
@@ -670,8 +670,8 @@ class TestRestartAndPostRestart(unittest.TestCase):
         self.assertIn("for s in qtcar-carserver qtcar hermes-livestream; do",
                       cmds[0])
         self.assertTrue(mw.called)
-        self.assertEqual(r["steps"][0]["step"], "统一重启 QtCar 服务（仅一次）")
-        self.assertEqual(r["steps"][1]["step"], "等待 QtCar 显示就绪")
+        self.assertEqual(r["steps"][0]["step"], "Restart QtCar services together (once only)")
+        self.assertEqual(r["steps"][1]["step"], "Wait for the QtCar display to be ready")
         self.assertTrue(r["steps"][1]["ok"])
 
     def test_restart_services_once_reports_failure_and_skips_wait(self):
@@ -683,7 +683,7 @@ class TestRestartAndPostRestart(unittest.TestCase):
                 mock.patch.object(restore, "_wait_qtcar_ready") as mw:
             r = restore._restart_services_once({"qtcar", "qtcar-carserver"})
         self.assertFalse(r["ok"])
-        self.assertIn("服务状态异常", r["msg"])
+        self.assertIn("abnormal service state", r["msg"])
         self.assertFalse(mw.called)
         self.assertIn("qtcar=down", r["steps"][0]["detail"])
 
@@ -691,7 +691,7 @@ class TestRestartAndPostRestart(unittest.TestCase):
         with mock.patch.object(restore.mcu_mod, "ssh") as ms:
             r = restore._restart_services_once(set())
         self.assertTrue(r["ok"])
-        self.assertEqual(r["msg"], "无需重启")
+        self.assertEqual(r["msg"], "No restart needed")
         self.assertFalse(ms.called)
 
     def test_post_restart_full_command_retries_and_readback(self):
@@ -719,7 +719,7 @@ class TestRestartAndPostRestart(unittest.TestCase):
         self.assertIn("-lt 10", c)
         self.assertIn("CAM=$c", c)
         self.assertIn("echo POST_OK", c)
-        self.assertEqual(r["steps"][0]["step"], "刷新摄像头标志/开关（含重试与回读）")
+        self.assertEqual(r["steps"][0]["step"], "Refresh camera flags/switches (with retries and read-back)")
 
     def test_post_restart_reports_failed_readback(self):
         with mock.patch.object(restore.mcu_mod, "ssh_ok",
@@ -727,14 +727,14 @@ class TestRestartAndPostRestart(unittest.TestCase):
             r = restore._restore_post_restart(True, True, False)
         self.assertFalse(r["ok"])
         self.assertIn("CAM_DV", r["msg"])
-        self.assertIn("未通过", r["steps"][0]["detail"])
+        self.assertIn("did not pass", r["steps"][0]["detail"])
 
     def test_post_restart_flags_failure_reported(self):
         with mock.patch.object(restore.mcu_mod, "ssh_ok",
                                return_value=(True, "POST_OK\n", "")):
             r = restore._restore_post_restart(True, False, False)
         self.assertFalse(r["ok"])
-        self.assertIn("标志文件", r["steps"][0]["detail"])
+        self.assertIn("flag file", r["steps"][0]["detail"])
 
     def test_post_restart_noop(self):
         with mock.patch.object(restore.mcu_mod, "ssh_ok") as ms:
@@ -816,10 +816,10 @@ class TestRestoreDynamicServices(unittest.TestCase):
                 mock.patch.object(restore.mcu_mod, "tunnel_up", return_value=True),
                 mock.patch.object(restore.mcu_mod, "legacy_cleanup", return_value={
                     "ok": ok, "skipped": False, "mounts": ([("a", "b")] if not ok else []),
-                    "removed": ok, "detail": ("已删除" if ok else "旧路径挂载未清干净")}),
+                    "removed": ok, "detail": ("deleted" if ok else "old-path mounts not fully cleaned up")}),
             ]
             res = self._run(ctxs, restore.restore)
-            steps = [s for s in res["steps"] if s["step"] == "清理旧路径 /var/car-menu"]
+            steps = [s for s in res["steps"] if s["step"] == "Clean up old path /var/car-menu"]
             self.assertEqual(len(steps), 1, res["steps"])
             self.assertEqual(steps[0]["ok"], ok)
             self.assertEqual(res["ok"], ok)
@@ -862,7 +862,7 @@ class TestSrStep2b(unittest.TestCase):
                                cmds, lambda c: (True, "ok\n", ""))
         r = self._run(ctxs, lambda: SR.apply(do_restart=False, side=0))
         self.assertFalse(r["ok"])
-        self.assertIn("仍有 2 层未清", r["msg"])
+        self.assertIn("2 layers still not cleaned up", r["msg"])
         self.assertFalse(any(("rm -f" in c and SR.CA in c) for c in cmds), cmds)
 
     def test_step_2b_cleans_old_copies_but_checks_cleaned_marker(self):
@@ -876,8 +876,8 @@ class TestSrStep2b(unittest.TestCase):
         ctxs = self._apply_ctx((0, SR.ORIG_LIB, SR.ORIG_ZIP, ""), cmds, resp)
         r = self._run(ctxs, lambda: SR.apply(do_restart=False, side=0))
         self.assertFalse(r["ok"])
-        self.assertIn("清理旧 SR 副本失败", r["msg"])
-        self.assertTrue(any(s["step"] == "清理旧副本" and not s["ok"] for s in r["steps"]))
+        self.assertIn("Failed to clean up the old SR copy", r["msg"])
+        self.assertTrue(any(s["step"] == "Clean up old copy" and not s["ok"] for s in r["steps"]))
 
     def test_step_2b_cleans_legacy_dir_before_old_copies(self):
         cmds = []
@@ -892,7 +892,7 @@ class TestSrStep2b(unittest.TestCase):
         ctxs = self._apply_ctx((0, SR.ORIG_LIB, SR.ORIG_ZIP, ""), cmds, resp)
         r = self._run(ctxs, lambda: SR.apply(do_restart=False, side=0))
         self.assertFalse(r["ok"])
-        self.assertIn("旧路径 /var/car-menu 清理失败", r["msg"])
+        self.assertIn("Failed to clean up old path /var/car-menu", r["msg"])
         self.assertFalse(any(("rm -f" in c and SR.CA in c) for c in cmds), cmds)
 
     def test_step_2b_succeeds_then_continues_to_clone(self):
@@ -910,10 +910,10 @@ class TestSrStep2b(unittest.TestCase):
         ctxs = self._apply_ctx((0, SR.ORIG_LIB, SR.ORIG_ZIP, ""), cmds, resp)
         r = self._run(ctxs, lambda: SR.apply(do_restart=False, side=0))
         self.assertFalse(r["ok"])
-        self.assertIn("在车机上复制副本失败", r["msg"])
+        self.assertIn("Failed to copy the copy on the car", r["msg"])
         steps = {s["step"]: s for s in r["steps"]}
-        self.assertTrue(steps["清理旧路径 /var/car-menu"]["ok"])
-        self.assertTrue(steps["清理旧副本"]["ok"])
+        self.assertTrue(steps["Clean up old path /var/car-menu"]["ok"])
+        self.assertTrue(steps["Clean up old copy"]["ok"])
         rm_cmd = next(c for c in cmds if "rm -f" in c and SR.CA in c)
         for f in (SR.CA, SR.CZ, SR.NA, SR.NZ):
             self.assertIn(f, rm_cmd)
@@ -968,8 +968,8 @@ class TestSrStep2b(unittest.TestCase):
             ctxs = self._mount_ctx(resp, cmds, restart_calls)
             r = self._run(ctxs, lambda: SR.apply(do_restart=False, side=0))
             self.assertFalse(r["ok"], r)
-            self.assertIn("bind-mount 失败", r["msg"])
-            self.assertTrue(restart_calls, "失败后必须把 apviz 拉回来")
+            self.assertIn("bind-mount failed", r["msg"])
+            self.assertTrue(restart_calls, "apviz must be brought back after a failure")
             mnt = next(c for c in cmds if "echo MOUNTED" in c)
             self.assertIn("else umount %s 2>/dev/null; echo ZIP_MOUNT_FAIL" % SR.LIB, mnt)
             self.assertIn("else umount %s 2>/dev/null; echo REMOUNT_FAIL" % SR.LIB, mnt)
@@ -1001,12 +1001,12 @@ class TestUiAndParity(unittest.TestCase):
         with open(os.path.join(ROOT, "win", "PageMcu.cs"), encoding="utf-8") as f:
             cs = f.read()
         self.assertIn("/home/tesla/car-menu/libGUI.patch", cs)
-        self.assertNotIn("六组共用 /var/car-menu/libGUI.patch", cs)
+        self.assertNotIn("shared by six groups /var/car-menu/libGUI.patch", cs)
         with open(os.path.join(MAC_DIR, "app", "RootSSH", "main.swift"),
                   encoding="utf-8") as f:
             sw = f.read()
         self.assertIn("/home/tesla/car-menu/libGUI.patch", sw)
-        self.assertNotIn("六组共用 /var/car-menu/libGUI.patch", sw)
+        self.assertNotIn("shared by six groups /var/car-menu/libGUI.patch", sw)
 
 
 if __name__ == "__main__":

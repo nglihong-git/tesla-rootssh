@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""车机配置开关后端（第②页）。
+"""Car config toggle backend (page 2).
 
-- 内置配置目录 catalog.tsv（键名\t类别\t模块\t中文说明\t默认值\t...）
-- 读车机当前值：走反向 SSH 隧道执行 `ldvs`
-- 写值：执行 `sdv <key> <value>`，随后 ldvs 回读校验
-- 初读值备份首次读取时写入 ~/Library/Application Support/TeslaRootSSH/backups/initial_config.json
-- 每次改动记 backups/config_changes.csv
+- Built-in config catalog catalog.tsv (key\tcategory\tmodule\tChinese description\tdefault\t...)
+- Read current car values: run `ldvs` over the reverse SSH tunnel
+- Write a value: run `sdv <key> <value>`, then read back with ldvs to verify
+- Initial-read backup is written on first read to ~/Library/Application Support/TeslaRootSSH/backups/initial_config.json
+- Every change is logged to backups/config_changes.csv
 
-被 SwiftUI app 通过子进程调用，输出 JSON。
+Called by the SwiftUI app as a subprocess, outputs JSON.
 """
 import os
 import sys
@@ -21,9 +21,9 @@ from datetime import datetime
 ROOT = os.path.dirname(os.path.abspath(__file__))
 CATALOG = os.path.join(ROOT, "catalog.tsv")
 if os.name == "nt":
-    # Windows：备份放 %APPDATA%，别在用户目录里造出 ~/Library
+    # Windows: backups go in %APPDATA%; do not create ~/Library in the user directory
     BACKUP = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "TeslaRootSSH", "backups")
-    # 子进程输出默认按 ANSI(CP936) 编码，中文会变 ????；强制 UTF-8
+    # Subprocess output defaults to ANSI (CP936) encoding, Chinese would become ????; force UTF-8
     for _s in (sys.stdout, sys.stderr):
         try:
             _s.reconfigure(encoding="utf-8")
@@ -31,7 +31,7 @@ if os.name == "nt":
             pass
 else:
     BACKUP = os.path.expanduser("~/Library/Application Support/TeslaRootSSH/backups")
-import sshkey  # 本机生成的 id_tesla（不在仓库里）
+import sshkey  # locally generated id_tesla (not in the repo)
 SSH_PORT = "2200"
 
 
@@ -86,18 +86,18 @@ def load_catalog():
 
 
 def parse_ldvs(text):
-    """ldvs 输出解析：兼容两种格式 —— CSV（`Name,Value` 表头 + `key,value` 每行）
-    与旧的 key=value。2026.26.200.11 fsd-cn 构建的 ldvs 输出是 CSV（6036 行），
-    旧实现只认 `=` 会把绝大多数键丢掉、回落到 catalog 默认值。
+    """ldvs output parsing: supports both formats -- CSV (`Name,Value` header + `key,value` per line)
+    and the old key=value. The 2026.26.200.11 fsd-cn build's ldvs output is CSV (6036 lines);
+    the old implementation only recognized `=`, dropping most keys and falling back to catalog defaults.
     """
     vals = {}
     for line in text.splitlines():
         line = line.strip()
         if not line:
             continue
-        # 新版车机的 ldvs 会先输出 Name,Value 表头；数据行以首个逗号
-        # 分隔键和值（值自身可能包含逗号、等号或空格），key 含空白/等号
-        # 视为噪声行跳过。旧版本仍可能只输出 key=value，保留兼容分支。
+        # Newer cars' ldvs first prints a Name,Value header; data lines split key and value
+        # at the first comma (the value itself may contain commas, equals signs, or spaces); a key containing whitespace/equals
+        # is treated as a noise line and skipped. Older versions may still output only key=value, so keep the compat branch.
         if re.fullmatch(r"Name\s*,\s*Value", line, flags=re.IGNORECASE):
             continue
         if "," in line:
@@ -119,7 +119,7 @@ def read_live():
         "printf '__TRS_BEGIN__\\n'; /usr/local/bin/ldvs; printf '\\n__TRS_END__\\n'",
         timeout=30)
     if rc != 0 or "__TRS_BEGIN__" not in o:
-        return None, (e or "隧道未连通或 ldvs 执行失败")
+        return None, (e or "tunnel not connected or ldvs execution failed")
     body = o.split("__TRS_BEGIN__", 1)[1].split("__TRS_END__", 1)[0]
     return parse_ldvs(body), None
 
@@ -178,10 +178,10 @@ def _bool_same(a, b):
 
 
 def write_item(key, value):
-    """写单项：sdv 写入 → 回读校验 → 记日志。返回 dict。"""
+    """Write one item: sdv write -> read-back verify -> log. Returns a dict."""
     live, err = read_live()
     if live is None:
-        return dict(ok=False, msg="离线不可写：" + (err or ""))
+        return dict(ok=False, msg="cannot write while offline: " + (err or ""))
     old = live.get(key, "")
     cmd = ("printf '__TRS_SDV_BEGIN__\\n'; /usr/local/bin/sdv %s %s; "
            "echo \"__TRS_RC=$?\"; printf '__TRS_SDV_END__\\n'" % (shq(key), shq(value)))
@@ -196,7 +196,7 @@ def write_item(key, value):
             sdv_rc = int(m.split("=", 1)[1])
         except Exception:
             sdv_rc = None
-    # 回读校验
+    # Read-back verification
     live2, _ = read_live()
     now = live2.get(key, "") if live2 else ""
     ok = (sdv_rc == 0) and (now != "" or value == "") and (
@@ -229,8 +229,8 @@ def dump():
         else:
             cur = it["default"]
             if live is not None:
-                # 车机 ldvs 里没有这个键（如 fsd-cn 缺 20 个 catalog 键）：
-                # current 回落为 catalog 默认值，但必须明确标记，不伪装成车机实测值
+                # This key is absent from the car's ldvs (e.g. fsd-cn lacks 20 catalog keys):
+                # current falls back to the catalog default, but must be clearly marked, not passed off as a measured car value
                 missing = True
                 src = "default"
                 live_missing += 1
@@ -256,18 +256,18 @@ def export_csv(path):
     ensure_backup()
     with open(path, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
-        w.writerow(["可改", "原始键名", "当前值", "初读值", "中文说明", "模块", "类别", "车机是否有此键"])
+        w.writerow(["Editable", "Raw key", "Current value", "Initial value", "Chinese description", "Module", "Category", "Key present on car"])
         for it in d["items"]:
-            w.writerow(["是" if it["editable"] else "否", it["key"], it["current"],
+            w.writerow(["Yes" if it["editable"] else "No", it["key"], it["current"],
                         it["initial"] if it["initial"] is not None else "",
                         it["desc"], it["module"], it["kind"],
-                        "含默认值（本构建无此键）" if it.get("live_missing")
-                        else ("-" if it.get("source") == "offline" else "是")])
+                        "Includes default (key absent in this build)" if it.get("live_missing")
+                        else ("-" if it.get("source") == "offline" else "Yes")])
     return dict(ok=True, path=path, count=len(d["items"]))
 
 
 def probe():
-    """真机探测 sdv/ldvs 用法（帮助确定语法）。"""
+    """Probe sdv/ldvs usage on a real car (to pin down the syntax)."""
     cmds = {
         "file": "file /usr/local/bin/sdv /usr/local/bin/ldvs 2>&1",
         "sdv_head": "head -c 400 /usr/local/bin/sdv 2>&1",
@@ -305,7 +305,7 @@ def main():
     elif a.restore:
         ini = load_initial()
         if a.restore not in ini:
-            print(json.dumps(dict(ok=False, msg="无初读值"), ensure_ascii=False))
+            print(json.dumps(dict(ok=False, msg="no initial-read value"), ensure_ascii=False))
         else:
             print(json.dumps(write_item(a.restore, ini[a.restore]), ensure_ascii=False))
     elif a.export:

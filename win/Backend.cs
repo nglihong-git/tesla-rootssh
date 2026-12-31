@@ -5,16 +5,16 @@ using System.Text;
 
 namespace TeslaRootSSH;
 
-// 调用外部进程 / python 后端
+// Invoke external processes / the python backend
 public static class Backend
 {
     public static string BaseDir = AppContext.BaseDirectory;
 
-    // 后端脚本目录（py 后端 + runtime，运行 exe 时释放到 BaseDir）
+    // Backend scripts directory (py backend + runtime, extracted to BaseDir when the exe runs)
     public static string ScriptsDir => Path.Combine(BaseDir, "scripts");
     public static string RuntimeDir => Path.Combine(ScriptsDir, "runtime");
 
-    // python 可执行（优先内嵌 runtime，其次系统）
+    // Python executable (prefer the embedded runtime, else the system one)
     public static string PythonExe
     {
         get
@@ -74,7 +74,7 @@ public static class Backend
             if (!p.WaitForExit(timeoutMs))
             {
                 try { p.Kill(true); } catch { }
-                return (124, "执行超时");
+                return (124, "Timed out");
             }
             string o = oTask.Result;
             string e = eTask.Result;
@@ -83,7 +83,7 @@ public static class Backend
         catch (Exception ex) { return (1, ex.Message); }
     }
 
-    // ── 车机 SSH（隧道端口 2200）──
+    // -- Car SSH (tunnel port 2200) --
     public static string SshExe
     {
         get
@@ -93,7 +93,7 @@ public static class Backend
         }
     }
 
-    // 本机生成的 id_tesla（不在仓库 / 发布物里；见 scripts/sshkey.py）
+    // Locally generated id_tesla (not in the repo / release artifacts; see scripts/sshkey.py)
     public static string TeslaKey
     {
         get
@@ -101,7 +101,7 @@ public static class Backend
             var p = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                 "TeslaRootSSH", "ssh", "id_tesla");
-            if (!File.Exists(p)) RunPython("sshkey.py", "", 60000);  // 首次运行生成
+            if (!File.Exists(p)) RunPython("sshkey.py", "", 60000);  // generated on first run
             return p;
         }
     }
@@ -132,18 +132,18 @@ public static class Backend
             using var p = Process.Start(psi)!;
             var o = p.StandardOutput.ReadToEndAsync();
             var e = p.StandardError.ReadToEndAsync();
-            if (!p.WaitForExit(timeoutMs)) { try { p.Kill(true); } catch { } return (124, "执行超时"); }
+            if (!p.WaitForExit(timeoutMs)) { try { p.Kill(true); } catch { } return (124, "Timed out"); }
             var txt = o.Result + e.Result;
             return (p.ExitCode, txt);
         }
         catch (Exception ex) { return (1, ex.Message); }
     }
 
-    // 异步执行（UI 不卡）
+    // Async execution (keeps the UI responsive)
     public static Task<(int code, string output)> SshRunAsync(string command, int timeoutMs = 30000)
         => Task.Run(() => SshRun(command, timeoutMs));
 
-    // scp 上传/下载（文件管理页）
+    // scp upload/download (file manager page)
     public static (int code, string output) Scp(string src, string dst, bool up)
     {
         var scp = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "OpenSSH", "scp.exe");

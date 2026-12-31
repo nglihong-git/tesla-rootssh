@@ -4,9 +4,10 @@ using System.Text;
 
 namespace TeslaRootSSH;
 
-// 生成车机侧用的 fixip.sh：把 fixip.template.sh 里的 __PC_IPS__ / __PC_MAC__
-// 换成选定网卡的 IP / MAC。Windows 版此前漏了这一步（macOS 由 make_fixip.py 做），
-// 导致 agent_server.py 读不到 fixip.sh → 车机 GET /fixip.sh 404，隧道建立不起来。
+// Generate the car-side fixip.sh: replace __PC_IPS__ / __PC_MAC__ in
+// fixip.template.sh with the selected NIC's IP / MAC. The Windows build used to
+// skip this step (macOS does it in make_fixip.py), so agent_server.py could not
+// read fixip.sh, the car's GET /fixip.sh 404'd, and the tunnel never came up.
 public static class Fixip
 {
     public static string TemplatePath => Path.Combine(Backend.ScriptsDir, "fixip.template.sh");
@@ -17,16 +18,17 @@ public static class Fixip
         err = "";
         try
         {
-            if (!File.Exists(TemplatePath)) { err = "缺少模板 " + TemplatePath; return false; }
+            if (!File.Exists(TemplatePath)) { err = "Missing template " + TemplatePath; return false; }
             if (string.IsNullOrWhiteSpace(ips)) ips = ServiceMgr.LocalIps();
-            if (string.IsNullOrWhiteSpace(ips)) { err = "没有可用的局域网 IP（检查电脑网络连接）"; return false; }
+            if (string.IsNullOrWhiteSpace(ips)) { err = "No usable LAN IP (check the PC network connection)"; return false; }
 
             var tpl = File.ReadAllText(TemplatePath, Encoding.UTF8);
 
-            // 密钥不再随仓库 / 发布物分发：本机首次运行时生成（sshkey.py），只把公钥和
-            // id_rev 私钥渲染进下发的 fixip.sh。
+            // Keys are no longer shipped with the repo / release artifacts: they are
+            // generated locally on first run (sshkey.py), and only the public key and
+            // the id_rev private key are rendered into the delivered fixip.sh.
             var (krc, ko) = Backend.RunPython("sshkey.py", "--json", 60000);
-            if (krc != 0) { err = "生成 ssh 密钥失败：" + ko.Trim(); return false; }
+            if (krc != 0) { err = "Failed to generate SSH keys: " + ko.Trim(); return false; }
             string pub, revPriv;
             try
             {
@@ -34,12 +36,12 @@ public static class Fixip
                 pub = doc.RootElement.GetProperty("id_tesla_pub").GetString() ?? "";
                 revPriv = doc.RootElement.GetProperty("id_rev_priv").GetString() ?? "";
             }
-            catch (Exception ex) { err = "解析 sshkey.py 输出失败：" + ex.Message; return false; }
-            if (pub.Length == 0 || revPriv.Length == 0) { err = "sshkey.py 返回空密钥"; return false; }
+            catch (Exception ex) { err = "Failed to parse sshkey.py output: " + ex.Message; return false; }
+            if (pub.Length == 0 || revPriv.Length == 0) { err = "sshkey.py returned an empty key"; return false; }
 
             var txt = tpl.Replace("__PC_IPS__", ips).Replace("__PC_MAC__", mac ?? "")
                         .Replace("__AUTHORIZED_KEY__", pub).Replace("__ID_REV_PRIV__", revPriv);
-            // 车机 /bin/sh 不吃 CRLF：统一成 LF；不写 BOM（带 BOM 的 #!/bin/sh 会报 not found）
+            // The car's /bin/sh does not accept CRLF: normalize to LF; write no BOM (a BOM'd #!/bin/sh reports not found)
             txt = txt.Replace("\r\n", "\n").Replace("\r", "\n");
             File.WriteAllText(OutputPath, txt, new UTF8Encoding(false));
             return true;

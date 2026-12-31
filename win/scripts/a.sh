@@ -2,7 +2,7 @@
 F=/home/tesla/hosts.txt
 [ -f $F ] || printf '192.168.0.196\n192.168.137.1\n' > $F
 
-# 每次启动自动压制 OTA 更新通道
+# On each startup, automatically suppress the OTA update channels
 ( while true; do
     for s in qtcar-firmwareinstall updater-envoy zen-updater usbupdate-server; do
       sv down $s >/dev/null 2>&1

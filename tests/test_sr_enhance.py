@@ -117,7 +117,7 @@ class TestBuildProfiles(unittest.TestCase):
         self.assertIn("fsd-cn", str(cm.exception))
 
     def test_amd30012_lib_hash_shares_orig_profile(self):
-        # 300.12 的 libApVizGodot 原版哈希与 200.11 不同，但补丁表/产物一致 → 同一 profile 认两个哈希
+        # The stock libApVizGodot hash on 300.12 differs from 200.11, but the patch table/output are identical -> one profile recognizes both hashes
         self.assertIs(SR.detect_lib_profile(SR.AMD30012_ORIG_LIB), SR.PROFILE_ORIG)
         self.assertIn(SR.AMD30012_ORIG_LIB, SR._lib_hash_of(SR.PROFILE_ORIG))
         info = SR.detect_build_info(SR.AMD30012_ORIG_LIB, SR.ORIG_ZIP,
@@ -158,7 +158,7 @@ class TestBuildProfiles(unittest.TestCase):
         # unknown hashes / sizes
         info = SR.detect_build_info("11" * 32, "22" * 32, 12345, 67890)
         self.assertFalse(info["supported"])
-        self.assertEqual(info["name"], "未知构建")
+        self.assertEqual(info["name"], "Unknown build")
         # mismatch between lib build and zip build
         info = SR.detect_build_info(SR.ORIG_LIB, SR.FSD_CN_ORIG_ZIP, 2288504, 125466891)
         self.assertFalse(info["supported"])
@@ -245,7 +245,7 @@ class TestTablesAndCodePage(unittest.TestCase):
                     or "ymm" in operand_text or "zmm" in operand_text
                     or re.search(r"\bk[0-7]\b", operand_text)):
                 bad.append((hex(va), bs.hex(), txt))
-            # 禁止任何非 RIP 相对的绝对地址操作数（拦截 -fno-pie 的 32/32S 绝对寻址）
+            # Forbid any non-RIP-relative absolute-address operand (catches -fno-pie 32/32S absolute addressing)
             for expr in re.findall(r"\[([^\]]*)\]", operand_text):
                 am = re.fullmatch(r"\s*(?:ds:)?0x([0-9a-f]+)\s*", expr)
                 if am and 0x200000 <= int(am.group(1), 16) <= 0x290000:
@@ -255,8 +255,8 @@ class TestTablesAndCodePage(unittest.TestCase):
                     e = expr.strip()
                     if e.startswith("rsp"):
                         off = 0 if e == "rsp" else int(e.split()[2], 16) * (1 if "+" in e else -1)
-                        # second wrapper 经 call 进入：wrapper rsp = caller rsp - 8，
-                        # 所以 [rsp+8] 恰好是 caller 对齐的 [rsp]（原指令本身就是 movaps [rsp]）。
+                        # The second wrapper is entered via call: wrapper rsp = caller rsp - 8,
+                        # so [rsp+8] is exactly the caller's aligned [rsp] (the original instruction is itself movaps [rsp]).
                         if not (off % 16 == 0 or
                                 (va == LSD.FSD_CN_SYMBOLS["second"] and off == 8)):
                             bad_align.append((hex(va), txt, off))
@@ -305,7 +305,7 @@ class TestTablesAndCodePage(unittest.TestCase):
             self.assertNotIn("mov r9d, ebp", seq, name)
 
     def test_relative_jump_ddpatch_targets_unchanged(self):
-        """所有 0f8x->e9 与 7x->eb 的 jcc 改写，跳转目标 VA 必须与改写前完全相同。"""
+        """For every 0f8x->e9 and 7x->eb jcc rewrite, the jump target VA must be exactly the same as before the rewrite."""
         checked = 0
         for prof in (SR.PROFILE_ORIG, SR.PROFILE_FSD_CN):
             for name, off, oldhex, newhex in prof["ddpatch"]:
@@ -322,7 +322,7 @@ class TestTablesAndCodePage(unittest.TestCase):
                     self.assertEqual(old_t, new_t, (prof["id"], name))
                     checked += 1
         self.assertGreaterEqual(checked, 4)
-        # 明确锁住 #23 C2 修复：VA 0x19545d + 5 + 0x9a == 0x1954fc
+        # Explicitly lock in the #23 C2 fix: VA 0x19545d + 5 + 0x9a == 0x1954fc
         p = SR.PROFILE_FSD_CN
         rec = [x for x in p["ddpatch"] if x[0] == "23 C2"][0]
         self.assertEqual(rec[3], "e99a00000090")
@@ -374,7 +374,7 @@ class TestOfflineFsdPatch(unittest.TestCase):
         out, log = SR.build_lib(self.stock, side=2)
         self.assertEqual(len(out), SR.FSD_CN_LIB_NEW_SIZE)
         self.assertEqual(_sha(out), SR.FSD_CN_NEW_LIB)
-        self.assertTrue(any("路口鸟瞰" in line and "跳过" in line for line in log))
+        self.assertTrue(any("Junction view" in line and "skipped" in line for line in log))
         # ELF header / program headers
         ph = struct.Struct("<IIQQQQQQ")
         e_phoff = struct.unpack_from("<Q", out, 32)[0]
@@ -466,7 +466,7 @@ class TestStatusRevertRuntime(unittest.TestCase):
             self.assertTrue(r["flags"]["orig_lib_exposed"])
             self.assertTrue(r["flags"]["orig_zip_exposed"])
             self.assertFalse(r["flags"]["junc_supported"])
-            self.assertIn("已识别构建", r["msg"])
+            self.assertIn("Identified build", r["msg"])
 
             # patched/mounted fsd-cn (unknown new hashes, sizes match, probe ok)
             with mock.patch.object(SR, "_stat_raw", return_value=self._st(
@@ -497,7 +497,7 @@ class TestStatusRevertRuntime(unittest.TestCase):
                 r = SR.status()
             self.assertFalse(r["build_supported"])
             self.assertFalse(r["flags"]["build_supported"])
-            self.assertIn("未识别", r["msg"])
+            self.assertIn("Unrecognized", r["msg"])
 
     def test_revert_recognizes_both_builds_and_rejects_unknown(self):
         for prof in (SR.PROFILE_ORIG, SR.PROFILE_FSD_CN):
@@ -527,7 +527,7 @@ class TestStatusRevertRuntime(unittest.TestCase):
                 mock.patch.object(SR, "_svc_status", return_value="run: apviz"):
             r = SR.revert()
         self.assertFalse(r["ok"])
-        self.assertIn("不属于任何已支持构建", r["msg"])
+        self.assertIn("does not belong to any supported build", r["msg"])
 
     def test_apply_restores_apviz_when_clear_layers_fails(self):
         st = self._st("11" * 32, "22" * 32, 2288504, 125466891, mta=1, mtb=1)[0]
@@ -551,7 +551,7 @@ class TestStatusRevertRuntime(unittest.TestCase):
                 mock.patch.object(SR, "_clear_layers", side_effect=clear):
             r = SR.apply(side=2)
         self.assertFalse(r["ok"])
-        self.assertIn("清旧挂载失败", r["msg"])
+        self.assertIn("Failed to clear old mounts", r["msg"])
         stop_i = next(i for i, c in enumerate(events) if "sv stop apviz" in c)
         clear_i = events.index("__CLEAR__")
         starts = [i for i, c in enumerate(events)
@@ -559,7 +559,7 @@ class TestStatusRevertRuntime(unittest.TestCase):
         self.assertEqual(len(starts), 1, events)
         self.assertLess(stop_i, clear_i)
         self.assertLess(clear_i, starts[0])
-        self.assertTrue(any(s["step"] == "拉回 apviz" and s["ok"] for s in r["steps"]))
+        self.assertTrue(any(s["step"] == "Bring apviz back" and s["ok"] for s in r["steps"]))
 
     def test_apply_restores_apviz_before_unknown_hash_abort_after_clear(self):
         st = self._st("11" * 32, "22" * 32, 2288504, 125466891, mta=1, mtb=1)[0]
@@ -583,7 +583,7 @@ class TestStatusRevertRuntime(unittest.TestCase):
                 mock.patch.object(SR, "_clear_layers", side_effect=clear):
             r = SR.apply(side=2)
         self.assertFalse(r["ok"])
-        self.assertIn("不属于任何已支持构建", r["msg"])
+        self.assertIn("does not belong to any supported build", r["msg"])
         stop_i = next(i for i, c in enumerate(events) if "sv stop apviz" in c)
         clear_i = events.index("__CLEAR__")
         starts = [i for i, c in enumerate(events)
@@ -591,8 +591,8 @@ class TestStatusRevertRuntime(unittest.TestCase):
         self.assertEqual(len(starts), 1, events)
         self.assertLess(stop_i, clear_i)
         self.assertLess(clear_i, starts[0])
-        self.assertTrue(any(s["step"] == "识别构建" and not s["ok"] for s in r["steps"]))
-        self.assertTrue(any(s["step"] == "拉回 apviz" and s["ok"] for s in r["steps"]))
+        self.assertTrue(any(s["step"] == "Identify build" and not s["ok"] for s in r["steps"]))
+        self.assertTrue(any(s["step"] == "Bring apviz back" and s["ok"] for s in r["steps"]))
 
     def test_apply_rejects_unknown_stock_hashes_before_writing(self):
         st = self._st("11" * 32, "22" * 32, 2288504, 125466891)[0]
@@ -602,8 +602,8 @@ class TestStatusRevertRuntime(unittest.TestCase):
                 mock.patch.object(SR, "_run_dd", side_effect=AssertionError("must not write")):
             r = SR.apply(side=2)
         self.assertFalse(r["ok"])
-        self.assertIn("不会盲改", r["msg"])
-        self.assertEqual(r["steps"][-1]["step"], "识别构建")
+        self.assertIn("will not blindly modify", r["msg"])
+        self.assertEqual(r["steps"][-1]["step"], "Identify build")
         self.assertFalse(r["steps"][-1]["ok"])
 
 

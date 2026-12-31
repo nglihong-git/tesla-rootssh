@@ -1,17 +1,17 @@
-"""车道平滑（lane_smooth.c）已编译代码页 + 符号地址。
+"""Lane smoothing (lane_smooth.c) compiled code page + symbol addresses.
 
-来源：ZZctines/lane-smooth-tesla 的 source/lane_smooth.c，按上游 native.py/smooth.py
-的同一套编译参数（zig cc -target x86_64-linux-gnu.2.31 -ffreestanding -mavx -Oz）
-编译，链接脚本把 .code 放在 0x280300、.state 放 0x243aa0。
+Source: ZZctines/lane-smooth-tesla's source/lane_smooth.c, compiled with the same flags as upstream native.py/smooth.py
+(zig cc -target x86_64-linux-gnu.2.31 -ffreestanding -mavx -Oz),
+with the linker script placing .code at 0x280300 and .state at 0x243aa0.
 
-固化成数据是为了让 App 自带原版库即可离线生成，不再依赖 zig 工具链。
-只有 libApVizGodot.so.1.0.0 的 SHA 与 ORIG_SHA 一致时才可用（换固件要重新核）。
+Baking it in as data lets the App generate offline with the stock library, no longer depending on the zig toolchain.
+Only usable when libApVizGodot.so.1.0.0's SHA matches ORIG_SHA (re-verify after a firmware change).
 """
 
 ORIG_SHA = "101d587fafbb410ed6fbe924da815d72eff31f2a24378709fdb97d151fad4f0e"
-PH = 0x280000          # 新段表所在页
-CODE = 0x280300        # .code 虚拟地址
-STATE = 0x243aa0       # .state 虚拟地址
+PH = 0x280000          # page holding the new section table
+CODE = 0x280300        # .code virtual address
+STATE = 0x243aa0       # .state virtual address
 STATE_SIZE = 143072
 CODE_SIZE = 5648
 
@@ -138,9 +138,9 @@ def code_bytes():
 
 
 # ── 2026.26.200.11 fsd-cn（lib sha de3592…）────────────────────────────
-# 源码基于上游 lane_smooth.c（算法逐行保留），仅按 fsd-cn 的寄存器/栈槽差异
-# 重写 9 个 hook wrapper，并以 -fPIE 用 SSE4.1 重新编译（无 AVX/BMI，且无任何
-# 32/32S 绝对地址重定位；仅 PC32/PLT32，ASLR 下可安全加载）。
+# Source is based on upstream lane_smooth.c (algorithm kept line for line), only rewriting the 9 hook wrappers
+# for fsd-cn's register/stack-slot differences, recompiled with -fPIE using SSE4.1 (no AVX/BMI, and no
+# 32/32S absolute-address relocations; only PC32/PLT32, safe to load under ASLR).
 FSD_CN_ORIG_SHA = "de3592dcf1de79bd397eb6b0efd4887fac13aac1fe185f8efa25efebdda34052"
 FSD_CN_PH = 0x260000
 FSD_CN_CODE = 0x260300
@@ -328,10 +328,10 @@ def fsd_cn_code_bytes():
     import base64
     return base64.b64decode(FSD_CN_CODE_B64)
 
-# ── 路口鸟瞰（上游 junction_camera.py，keystone 汇编后固化；运行时不需要 keystone）
-# 0x141b10 的 129 字节决策块 + 0x142992 / 0x14193b 两处跳板；原版校验区
-# 0x140540..0x141caf 的 SHA 取自上游 CAMERA_HASH。side_min = 左右车道数之和的门限
-# （2 或 3），只改代码块里 cmp dword [rax+0x2c84], N 的那一个立即数字节。
+# -- Junction bird's-eye view (upstream junction_camera.py, assembled with keystone then baked in; keystone not needed at runtime)
+# The 129-byte decision block at 0x141b10 + trampolines at 0x142992 / 0x14193b; the stock check region
+# 0x140540..0x141caf SHA comes from upstream CAMERA_HASH. side_min = threshold on the sum of left+right lane counts
+# (2 or 3); only the one immediate byte in cmp dword [rax+0x2c84], N in the code block changes.
 JUNC_HASH = "c632c862d35a48efeb0a9647298362e4e56553e7729424da1aba32e068a5bfc8"
 JUNC_LO, JUNC_HI = 0x140540, 0x141caf
 JUNC_VA = 0x141b10
@@ -349,17 +349,17 @@ JUNC_NEW_SHA = "abfd2767deb40648d5a44ca13d1edcb7cdd85c99d646232eb8528c27f71dba72
 
 
 def junc_code(side_min=2):
-    """路口鸟瞰决策块字节（side_min=2/3 只改立即数字节）。"""
+    """Junction bird's-eye decision block bytes (side_min=2/3 changes only the immediate byte)."""
     import base64
     if side_min not in (2, 3):
-        raise ValueError("side_min 只能是 2 或 3")
+        raise ValueError("side_min must be 2 or 3")
     b = bytearray(base64.b64decode(JUNC_CODE_B64))
     b[JUNC_IMM] = side_min
     return bytes(b)
 
 
 def junc_writes(side_min=2):
-    """[(file_off, bytes)]：三块写入（file_off = va - 0x1000）。"""
+    """[(file_off, bytes)]: the three writes (file_off = va - 0x1000)."""
     out = [(JUNC_VA - 0x1000, junc_code(side_min))]
     for va, hexb in JUNC_TRAMPOLINES:
         out.append((va - 0x1000, bytes.fromhex(hexb)))

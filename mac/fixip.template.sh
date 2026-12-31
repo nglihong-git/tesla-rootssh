@@ -1,15 +1,15 @@
 #!/bin/sh
-# 车机开机自动拉起：独立 sshd 2222 + 反向 SSH 隧道守护
-# 放在 /home/tesla/fixip.sh（/home 重启后保留），由 U 盘命令 "sh /home/tesla/fixip.sh" 触发
+# Auto-started when the car boots: standalone sshd 2222 + reverse SSH tunnel daemon
+# Lives at /home/tesla/fixip.sh (/home survives reboot), triggered by the USB command "sh /home/tesla/fixip.sh"
 RES=/tmp/rev_res.txt
 : > "$RES"
 log(){ echo "$@" >> "$RES"; }
 log "=== fixip setup $(date) ==="
 log "uid=$(id)"
 
-# U 盘命令是在 udevd 环境里被拉起的 → 本脚本和它之后起的所有后台进程（revwatch / 独立 sshd /
-# tailscaled …）会继承 memory cgroup /udevd（限 200 MiB，实测 oom_kill 已几十次 → 后台进程
-# 被随机 OOM 杀掉、隧道掉线）。先把本脚本自己迁到 apps（1000 MiB），子进程再 fork 就跟着进来。
+# The USB command is launched in the udevd environment -> this script and every background process it starts afterwards (revwatch / standalone sshd /
+# tailscaled ...) inherit the /udevd memory cgroup (200 MiB limit; oom_kill observed dozens of times -> background processes
+# get randomly OOM-killed and the tunnel drops). First migrate this script itself to apps (1000 MiB); child processes forked afterwards come along.
 if [ -d /sys/fs/cgroup/memory/apps ]; then
   echo $$ > /sys/fs/cgroup/memory/apps/cgroup.procs 2>/dev/null || true
   log "cgroup=$(cat /proc/self/cgroup 2>/dev/null | grep memory: )"
@@ -68,7 +68,7 @@ while true; do
   if ! /sbin/ss -lnt 2>/dev/null | grep -q ':2222 '; then
     /usr/sbin/sshd -f "$CONF" -E /tmp/sshd_tesla.log >> "$LOG" 2>&1
   fi
-  # 优先用 ARP 表里电脑 MAC 对应的当前 IP，再试常见地址
+  # Prefer the current IP matching the PC MAC in the ARP table, then try common addresses
   CAND=""
   IPMAC=$(ip neigh 2>/dev/null | awk '$5=="__PC_MAC__" {print $1}' | head -1)
   [ -n "$IPMAC" ] && CAND="$IPMAC "
@@ -84,7 +84,7 @@ while true; do
       -R 127.0.0.1:2200:127.0.0.1:2222 "rev@$H" >> "$LOG" 2>&1
     sleep 1
   done
-  # 日志太大就截短
+  # Truncate the log if it gets too large
   if [ -f "$LOG" ] && [ "$(wc -c < "$LOG")" -gt 120000 ]; then
     tail -200 "$LOG" > /tmp/revwatch.trim && cat /tmp/revwatch.trim > "$LOG"
   fi

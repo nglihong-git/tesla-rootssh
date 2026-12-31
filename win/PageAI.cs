@@ -48,22 +48,25 @@ internal static class PageAI
             Add(l); return l;
         }
 
-        var h1 = Ui.H1("AI 帮改"); h1.Location = new Point(20, y); Add(h1); y += 36;
-        var sub = Ui.Sub1("用你自己的 OpenAI 兼容 API 中转。AI 只从内置候选里选可改项，写入仍走车机 sdv，并回读校验。"); sub.Location = new Point(20, y); Add(sub); y += 30;
+        var h1 = Ui.H1("AI Assist"); h1.Location = new Point(20, y); Add(h1); y += 36;
+        var sub = Ui.Sub1("Use your own OpenAI-compatible API relay. The AI only picks editable items from the built-in candidates; writes still go through the car sdv and are verified by readback."); sub.Location = new Point(20, y); Add(sub); y += 30;
 
-        Lbl("API 配置（只保存在本机，不打包进 EXE，不上传）", 20, y, true); y += 24;
-        Lbl("中转地址", 24, y + 4); var baseBox = new TextBox { Location = new Point(100, y), Width = 600, Text = "https://你的中转/v1" }; Add(baseBox); y += 30;
+        Lbl("API settings (stored only on this PC, not bundled into the EXE, never uploaded)", 20, y, true); y += 24;
+        Lbl("Relay URL", 24, y + 4); var baseBox = new TextBox { Location = new Point(100, y), Width = 600, Text = "https://your-relay/v1" }; Add(baseBox); y += 30;
         Lbl("API Key", 24, y + 4); var keyBox = new TextBox { Location = new Point(100, y), Width = 600, Text = "" }; Add(keyBox); y += 30;
-        Lbl("模型", 24, y + 4); var modelBox = new TextBox { Location = new Point(100, y), Width = 600, Text = "" }; Add(modelBox); y += 34;
-        var bTest = Ui.Btn("测试连接", 90); bTest.Location = new Point(24, y); Add(bTest);
-        var bDemo = Ui.Btn("填入示例", 90); bDemo.Location = new Point(122, y); Add(bDemo); y += 40;
+        Lbl("Model", 24, y + 4); var modelBox = new TextBox { Location = new Point(100, y), Width = 600, Text = "" }; Add(modelBox); y += 34;
+        var bTest = Ui.Btn("Test conn.", 90); bTest.Location = new Point(24, y); Add(bTest);
+        var bDemo = Ui.Btn("Fill example", 90); bDemo.Location = new Point(122, y); Add(bDemo); y += 40;
 
-        Lbl("需求", 24, y + 4); var req = new TextBox { Location = new Point(100, y), Width = 600 }; Add(req);
-        var bMatch = Ui.Primary("匹配候选", 96); bMatch.Location = new Point(712, y); Add(bMatch); y += 34;
-        Lbl("快捷：", 24, y + 4); int bx = 80;
-        foreach (var q in new[] { "摄像头实时查看", "改成英文", "语音助手" })
+        Lbl("Request", 24, y + 4); var req = new TextBox { Location = new Point(100, y), Width = 600 }; Add(req);
+        var bMatch = Ui.Primary("Match", 96); bMatch.Location = new Point(712, y); Add(bMatch); y += 34;
+        Lbl("Quick:", 24, y + 4); int bx = 80;
+        // Button labels are English, but the query text stays the original Chinese:
+        // the matcher below keys on Chinese keywords in the query and in catalog.tsv
+        // descriptions, so translating the query would change what matches.
+        foreach (var (label, q) in new[] { ("Live camera", "摄像头实时查看"), ("Switch to English", "改成英文"), ("Voice assistant", "语音助手") })
         {
-            var b = Ui.Btn(q, 110); b.Location = new Point(bx, y); Add(b);
+            var b = Ui.Btn(label, 110); b.Location = new Point(bx, y); Add(b);
             b.Click += (s, e) => { req.Text = q; };
             bx += 118;
         }
@@ -78,7 +81,7 @@ internal static class PageAI
             BorderStyle = BorderStyle.FixedSingle
         };
         Add(cand); y += 232;
-        var bWrite = Ui.Primary("确认写入（选中项）", 160); bWrite.Location = new Point(24, y); Add(bWrite);
+        var bWrite = Ui.Primary("Write checked items", 160); bWrite.Location = new Point(24, y); Add(bWrite);
 
         var pool = Pool();
         var shown = new List<(string key, string desc, string module)>();
@@ -87,7 +90,7 @@ internal static class PageAI
             var q = req.Text.Trim();
             if (q == "") return;
             var words = new List<string>(q.ToLower().Split(new[] { ' ', ',', '，', ';', '；', '/', '、' }, StringSplitOptions.RemoveEmptyEntries));
-            // 中文长词切成二元组，避免「摄像头实时查看」整串命中不了
+            // Split long Chinese words into bigrams, so a whole string like the live-camera query can still match
             foreach (var w in words.ToList())
                 for (int i = 0; i + 2 <= w.Length; i++)
                     if (w.Length > 2 && IsCjk(w[i])) words.Add(w.Substring(i, 2));
@@ -105,15 +108,15 @@ internal static class PageAI
             shown = hits.ToList();
             cand.Items.Clear();
             foreach (var it in shown) cand.Items.Add($"{it.key}   {it.desc}");
-            hint.Text = $"匹配到 {shown.Count} 个候选";
+            hint.Text = $"Matched {shown.Count} candidates";
         };
         bTest.Click += async (s, e) =>
         {
             var b = baseBox.Text.Trim().TrimEnd('/');
             var k = keyBox.Text.Trim();
             var m = modelBox.Text.Trim();
-            if (b == "" || k == "" || m == "") { hint.Text = "先填中转地址 / Key / 模型"; return; }
-            hint.Text = "测试连接中…";
+            if (b == "" || k == "" || m == "") { hint.Text = "Fill in relay URL / Key / model first"; return; }
+            hint.Text = "Testing connection...";
             try
             {
                 using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
@@ -121,17 +124,17 @@ internal static class PageAI
                 var body = "{\"model\":\"" + m + "\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":8}";
                 var r = await http.PostAsync(b + "/chat/completions", new StringContent(body, Encoding.UTF8, "application/json"));
                 var t = await r.Content.ReadAsStringAsync();
-                hint.Text = r.IsSuccessStatusCode ? "连接成功（模型可用）" : $"连接失败 HTTP {(int)r.StatusCode}：{Trim(t, 160)}";
+                hint.Text = r.IsSuccessStatusCode ? "Connected (model available)" : $"Connection failed, HTTP {(int)r.StatusCode}: {Trim(t, 160)}";
             }
-            catch (Exception ex) { hint.Text = "连接异常：" + ex.Message; }
+            catch (Exception ex) { hint.Text = "Connection error: " + ex.Message; }
         };
-        bDemo.Click += (s, e) => { baseBox.Text = "https://你的中转/v1"; keyBox.Text = "sk-填你自己的"; hint.Text = "示例仅用于看界面，请换成真实配置"; };
+        bDemo.Click += (s, e) => { baseBox.Text = "https://your-relay/v1"; keyBox.Text = "sk-your-own-key"; hint.Text = "Example is only for viewing the UI; replace it with your real settings"; };
         bWrite.Click += async (s, e) =>
         {
             var picked = cand.CheckedIndices;
-            if (picked.Count == 0) { MessageBox.Show("请先勾选候选", "Tesla Root SSH"); return; }
-            if (!ServiceMgr.PortUp(2200)) { MessageBox.Show("隧道未连通：先在①页启动 SSH 通道", "Tesla Root SSH"); return; }
-            if (MessageBox.Show($"将写入 {picked.Count} 项到车机（写前自动记录原值，可回滚）。继续？", "确认写入",
+            if (picked.Count == 0) { MessageBox.Show("Check some candidates first", "Tesla Root SSH"); return; }
+            if (!ServiceMgr.PortUp(2200)) { MessageBox.Show("Tunnel not connected: start the SSH tunnel on page 1 first", "Tesla Root SSH"); return; }
+            if (MessageBox.Show($"Write {picked.Count} item(s) to the car (original values are recorded first, so this can be rolled back). Continue?", "Confirm write",
                     MessageBoxButtons.OKCancel) != DialogResult.OK) return;
             bWrite.Enabled = false;
             var okN = 0; var failN = 0; var lines = new List<string>();
@@ -142,17 +145,17 @@ internal static class PageAI
                     var i = (int)oi!;
                     var key = shown[i].key;
                     var desc = shown[i].desc;
-                    hint.Text = $"写入 {key}…（{okN + failN + 1}/{picked.Count}）";
+                    hint.Text = $"Writing {key}... ({okN + failN + 1}/{picked.Count})";
                     var v = Suggest(key, desc);
                     var (rc, o) = Backend.RunPython("car_config.py", $"--write \"{key}\" \"{v}\"");
                     var good = rc == 0 && o.Contains("\"ok\": true");
                     if (good) okN++; else failN++;
-                    lines.Add($"{key} = {v} → {(good ? "成功" : "失败：" + Trim(o, 120))}");
+                    lines.Add($"{key} = {v} → {(good ? "ok" : "failed: " + Trim(o, 120))}");
                 }
-                hint.Text = $"写入完成：成功 {okN}，失败 {failN}";
+                hint.Text = $"Write complete: {okN} ok, {failN} failed";
                 using var f = new Form
                 {
-                    Text = "写入结果", Width = 780, Height = 460,
+                    Text = "Write results", Width = 780, Height = 460,
                     BackColor = Color.FromArgb(30, 31, 34), StartPosition = FormStartPosition.CenterParent
                 };
                 var tb = new TextBox
@@ -164,7 +167,7 @@ internal static class PageAI
                 f.Controls.Add(tb);
                 f.ShowDialog(root.FindForm());
             }
-            catch (Exception ex) { hint.Text = "写入异常：" + ex.Message; }
+            catch (Exception ex) { hint.Text = "Write error: " + ex.Message; }
             finally { bWrite.Enabled = true; }
         };
         return root;
@@ -172,7 +175,8 @@ internal static class PageAI
 
     private static bool IsCjk(char c) => c >= 0x4E00 && c <= 0x9FFF;
 
-    // 按项性质推断要写入的值：语言项写 en_US，禁用类写 false，其余写 true
+    // Infer the value to write from the item's nature: language items get en_US, disable-type items get false, everything else true
+    // (the desc checks below match Chinese catalog.tsv descriptions, so they stay untranslated)
     private static string Suggest(string key, string desc)
     {
         var k = key.ToLower();

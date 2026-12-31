@@ -1,47 +1,47 @@
 #!/bin/sh
-# 启动 PC 端所有服务：生成 fixip.sh + HTTP:8000 + 反向SSH:2222
-# 用法: ./run.sh          启动
-#       ./run.sh stop     停止
+# Start all PC-side services: generate fixip.sh + HTTP:8000 + reverse SSH:2222
+# Usage: ./run.sh          Start
+#       ./run.sh stop     Stop
 cd "$(dirname "$0")" || exit 1
 PY=.venv/bin/python
 
 stop() {
     [ -f .agent.pid ] && kill "$(cat .agent.pid)" 2>/dev/null && rm -f .agent.pid
     [ -f .rev.pid ]   && kill "$(cat .rev.pid)"   2>/dev/null && rm -f .rev.pid
-    # 兜底：按脚本名杀
+    # Fallback: kill by script name
     pkill -f "agent_server.py" 2>/dev/null
     pkill -f "rev_ssh_server.py" 2>/dev/null
-    echo "[*] 已停止"
+    echo "[*] Stopped"
 }
 
 if [ "$1" = "stop" ]; then stop; exit 0; fi
 
 if [ ! -x "$PY" ]; then
-    echo "[!] 未找到虚拟环境，先运行："
+    echo "[!] Virtual environment not found, run this first:"
     echo "    python3 -m venv .venv && .venv/bin/pip install asyncssh"
     exit 1
 fi
 
 stop >/dev/null 2>&1
 
-echo "[*] 生成 fixip.sh ..."
+echo "[*] Generating fixip.sh ..."
 $PY make_fixip.py || exit 1
 
-echo "[*] 启动 agent_server.py (HTTP :8000) ..."
+echo "[*] Starting agent_server.py (HTTP :8000) ..."
 $PY agent_server.py >/dev/null 2>&1 & echo $! > .agent.pid
 
-echo "[*] 启动 rev_ssh_server.py (反向SSH :2222) ..."
+echo "[*] Starting rev_ssh_server.py (reverse SSH :2222) ..."
 $PY rev_ssh_server.py >/dev/null 2>&1 & echo $! > .rev.pid
 
 sleep 1.5
-echo "[*] 当前监听:"
+echo "[*] Currently listening:"
 if command -v lsof >/dev/null 2>&1; then
     lsof -nP -iTCP:8000 -iTCP:2222 -sTCP:LISTEN 2>/dev/null | awk 'NR==1||/LISTEN/'
 fi
 echo ""
-echo "下一步:"
-echo "  1) 造盘并写入 U 盘:  sudo $PY make_usb.py --device /dev/rdiskN --yes"
-echo "     (先 diskutil list 找你的 U 盘，确认是 512 字节扇区的盘)"
-echo "  2) U 盘插车机 USB 口, 等 3~5 秒再拔出"
-echo "  3) 隧道建立后连接:   ./connect.sh"
-echo "  停止服务:            ./run.sh stop"
+echo "Next steps:"
+echo "  1) Create the disk and write it to the USB drive:  sudo $PY make_usb.py --device /dev/rdiskN --yes"
+echo "     (first use diskutil list to find your USB drive, and confirm it is a 512-byte-sector drive)"
+echo "  2) Plug the USB drive into the car USB port, wait 3-5 seconds, then unplug it"
+echo "  3) Once the tunnel is up, connect with:   ./connect.sh"
+echo "  Stop the services:            ./run.sh stop"
