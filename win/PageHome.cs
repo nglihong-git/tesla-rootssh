@@ -20,32 +20,32 @@ internal static class PageHome
         int y = 16;
         void Add(Control c) => root.Controls.Add(c);
 
-        var h1 = Ui.H1("Tesla 一键 Root + SSH 通道"); h1.Location = new Point(20, y); Add(h1); y += 38;
-        var sub = Ui.Sub1("一键制作 U 盘触发盘、启动 HTTP + 反向 SSH；SSH 连通后自动读取车机配置表并生成可改开关。"); sub.Location = new Point(20, y); Add(sub); y += 32;
+        var h1 = Ui.H1("Tesla One-Click Root + SSH Tunnel"); h1.Location = new Point(20, y); Add(h1); y += 38;
+        var sub = Ui.Sub1("One-click build of the USB trigger drive and start of HTTP + reverse SSH; once SSH connects, the car config table is read automatically and turned into editable switches."); sub.Location = new Point(20, y); Add(sub); y += 32;
 
-        // 权限提示条（写 U 盘需要管理员）
+        // Admin warning bar (writing the USB drive needs administrator rights)
         if (!ServiceMgr.IsAdmin())
         {
             var bar = new Panel { Location = new Point(20, y), Size = new Size(1040, 34), BackColor = Color.FromArgb(90, 60, 20) };
             var warn = new Label
             {
-                Text = "⚠ 当前不是管理员权限：写 U 盘会失败。点右侧按钮以管理员身份重启。",
+                Text = "⚠ Not running as administrator: writing the USB drive will fail. Click the button on the right to restart as administrator.",
                 ForeColor = Color.FromArgb(255, 220, 150),
                 AutoSize = false, Size = new Size(760, 34), Location = new Point(10, 8),
                 TextAlign = ContentAlignment.MiddleLeft
             };
-            var be = Ui.Btn("以管理员身份重启", 150); be.Location = new Point(880, 4);
-            be.Click += (s, e) => { try { ServiceMgr.RelaunchElevated(); } catch (Exception ex) { MessageBox.Show("提权失败：" + ex.Message); } };
+            var be = Ui.Btn("Restart as admin", 150); be.Location = new Point(880, 4);
+            be.Click += (s, e) => { try { ServiceMgr.RelaunchElevated(); } catch (Exception ex) { MessageBox.Show("Elevation failed: " + ex.Message); } };
             bar.Controls.Add(warn); bar.Controls.Add(be);
             Add(bar); y += 44;
         }
 
-        // 组1 电脑网络
-        var g1 = Ui.Group("1. 电脑网络（车机必须和电脑在同一个 Wi-Fi）"); g1.Location = new Point(20, y); Add(g1); y += 26;
-        var nl = Ui.Text("网卡"); nl.Location = new Point(24, y + 4); Add(nl);
+        // Group 1: PC network
+        var g1 = Ui.Group("1. PC network (car and PC must be on the same Wi-Fi)"); g1.Location = new Point(20, y); Add(g1); y += 26;
+        var nl = Ui.Text("NIC"); nl.Location = new Point(24, y + 4); Add(nl);
         var nic = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 460, Location = new Point(70, y) }; Add(nic);
-        var nr = Ui.Btn("刷新", 70); nr.Location = new Point(540, y); Add(nr);
-        var ninfo = Ui.Sub1("电脑 IP：—    MAC：—    （自动尝试全部 IP）"); ninfo.Location = new Point(24, y + 34); Add(ninfo);
+        var nr = Ui.Btn("Refresh", 70); nr.Location = new Point(540, y); Add(nr);
+        var ninfo = Ui.Sub1("PC IP: —    MAC: —    (all IPs are tried automatically)"); ninfo.Location = new Point(24, y + 34); Add(ninfo);
         void LoadNic()
         {
             nic.Items.Clear(); nics.Clear(); allIps.Clear();
@@ -65,28 +65,28 @@ internal static class PageHome
             }
             if (nic.Items.Count > 0) nic.SelectedIndex = 0;
         }
-        void UpdNic() { if (nic.SelectedIndex >= 0 && nic.SelectedIndex < nics.Count) { var n = nics[nic.SelectedIndex]; ninfo.Text = $"电脑 IP：{n.ip}    MAC：{n.mac}    （自动尝试全部 IP）"; } }
+        void UpdNic() { if (nic.SelectedIndex >= 0 && nic.SelectedIndex < nics.Count) { var n = nics[nic.SelectedIndex]; ninfo.Text = $"PC IP: {n.ip}    MAC: {n.mac}    (all IPs are tried automatically)"; } }
         nic.SelectedIndexChanged += (s, e) => UpdNic();
         nr.Click += (s, e) => { LoadNic(); UpdNic(); };
         LoadNic(); UpdNic();
         y += 70;
 
-        // 组2 专用 U 盘
-        var g2 = Ui.Group("2. 200.11 及以下车机 · REMOVE_CMD 盘（只写末尾 N-2 扇区，不会清空现有文件）"); g2.Location = new Point(20, y); Add(g2); y += 26;
-        var dl = Ui.Text("U 盘"); dl.Location = new Point(24, y + 4); Add(dl);
+        // Group 2: dedicated USB drive
+        var g2 = Ui.Group("2. Cars on 200.11 and below - REMOVE_CMD drive (writes only the trailing N-2 sector, existing files are kept)"); g2.Location = new Point(20, y); Add(g2); y += 26;
+        var dl = Ui.Text("USB"); dl.Location = new Point(24, y + 4); Add(dl);
         var disk = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 460, Location = new Point(70, y) }; Add(disk);
-        var dr = Ui.Btn("刷新 U 盘", 84); dr.Location = new Point(540, y); Add(dr);
-        var dinfo = Ui.Sub1("目标 LBA = —（总扇区 — - 2），只写末尾 512 字节，不会清空文件"); dinfo.Location = new Point(24, y + 34); Add(dinfo);
-        var bChk = Ui.Btn("扇区检查", 84); bChk.Location = new Point(24, y + 60); Add(bChk);
-        var bRes = Ui.Btn("恢复 U 盘原扇区", 120); bRes.Location = new Point(114, y + 60); Add(bRes);
+        var dr = Ui.Btn("Refresh USB", 84); dr.Location = new Point(540, y); Add(dr);
+        var dinfo = Ui.Sub1("Target LBA = — (total sectors — - 2); writes only the last 512 bytes, files are kept"); dinfo.Location = new Point(24, y + 34); Add(dinfo);
+        var bChk = Ui.Btn("Check sector", 84); bChk.Location = new Point(24, y + 60); Add(bChk);
+        var bRes = Ui.Btn("Restore orig. sector", 120); bRes.Location = new Point(114, y + 60); Add(bRes);
         void LoadDisks()
         {
             disk.Items.Clear(); disks.Clear();
-            foreach (var d in UsbDisk.List()) { disks.Add(d); disk.Items.Add(d.Label + (d.Removable ? "  [可移动]" : "")); }
-            if (disk.Items.Count == 0) { disk.Items.Add("（未检测到物理磁盘）"); }
+            foreach (var d in UsbDisk.List()) { disks.Add(d); disk.Items.Add(d.Label + (d.Removable ? "  [removable]" : "")); }
+            if (disk.Items.Count == 0) { disk.Items.Add("(no physical disk detected)"); }
             else
             {
-                // 优先选中可移动盘
+                // Prefer selecting a removable drive
                 for (int i = 0; i < disks.Count; i++) if (disks[i].Removable) { disk.SelectedIndex = i; break; }
             }
             disk.SelectedIndex = 0;
@@ -98,12 +98,12 @@ internal static class PageHome
                 var d = disks[disk.SelectedIndex];
                 string txt;
                 if (UsbDisk.TryGeometry(d.Index, out long dl, out long bs, out long lba, out string gerr))
-                    txt = $"目标 LBA = {lba}（设备 {dl / 512} 个 512B 块，扇区 {bs} 字节），只写末尾 512 字节，不会清空文件";
+                    txt = $"Target LBA = {lba} (device has {dl / 512} 512B blocks, {bs}-byte sectors); writes only the last 512 bytes, files are kept";
                 else
-                    txt = $"目标 LBA = {d.Lba}（WMI 总扇区 {d.Sectors} - 2，未能读取设备几何：{gerr}），只写末尾 512 字节，不会清空文件";
+                    txt = $"Target LBA = {d.Lba} (WMI total sectors {d.Sectors} - 2, could not read device geometry: {gerr}); writes only the last 512 bytes, files are kept";
                 dinfo.Text = txt;
             }
-            else dinfo.Text = "目标 LBA = —（总扇区 — - 2），只写末尾 512 字节，不会清空文件";
+            else dinfo.Text = "Target LBA = — (total sectors — - 2); writes only the last 512 bytes, files are kept";
         }
         disk.SelectedIndexChanged += (s, e) => UpdDisk();
         dr.Click += (s, e) => { LoadDisks(); UpdDisk(); };
@@ -111,46 +111,46 @@ internal static class PageHome
         LoadDisks(); UpdDisk();
         y += 100;
 
-        // 组2b 300.12 LVM 触发盘（整盘 128 MiB，会清空 U 盘）
-        var g2b = Ui.Group("2b. 300.12 车机 · LVM 触发盘（整盘 128 MiB，会清空 U 盘）"); g2b.Location = new Point(20, y); Add(g2b); y += 26;
-        var lvmSub = Ui.Sub1("2026.26.300.12 车机走 LVM 触发链（恶意 PV 元数据 → LBA0 加载器 → LBA 131072 代理），"
-                           + "和上面 200.11 的 REMOVE_CMD 末扇区链是两条独立的路：U 盘只能二选一（整盘被认成 LVM2_member 就不再是 isw_raid_member）。"
-                           + "整盘写入 128 MiB 镜像，会清空该 U 盘原有文件（专用盘，≥ 128 MiB）。");
+        // Group 2b: 300.12 LVM trigger drive (whole-disk 128 MiB, wipes the USB drive)
+        var g2b = Ui.Group("2b. 300.12 cars - LVM trigger drive (whole-disk 128 MiB, wipes the USB drive)"); g2b.Location = new Point(20, y); Add(g2b); y += 26;
+        var lvmSub = Ui.Sub1("2026.26.300.12 cars use the LVM trigger chain (malicious PV metadata → LBA0 loader → LBA 131072 agent), "
+                           + "a separate path from the 200.11 REMOVE_CMD last-sector chain above: a USB drive can only be one or the other (once the whole disk is recognized as LVM2_member it is no longer isw_raid_member). "
+                           + "Writing the whole-disk 128 MiB image wipes the drive's existing files (dedicated drive, ≥ 128 MiB).");
         lvmSub.Location = new Point(24, y); lvmSub.MaximumSize = new Size(1040, 0); Add(lvmSub); y += 46;
-        var bLvm = Ui.Primary("制作 300.12 LVM 触发盘（整盘写）", 240); bLvm.Location = new Point(24, y); Add(bLvm);
-        var bLvmChk = Ui.Btn("LVM 盘检查", 110); bLvmChk.Location = new Point(274, y); Add(bLvmChk);
-        var lvmInfo = Ui.Sub1("镜像里的 REV_HOSTS 用上面选中的网卡 IP（换 Wi-Fi 要重做）"); lvmInfo.Location = new Point(394, y + 7); Add(lvmInfo);
+        var bLvm = Ui.Primary("Build 300.12 LVM trigger drive (whole-disk)", 240); bLvm.Location = new Point(24, y); Add(bLvm);
+        var bLvmChk = Ui.Btn("Check LVM drive", 110); bLvmChk.Location = new Point(274, y); Add(bLvmChk);
+        var lvmInfo = Ui.Sub1("REV_HOSTS in the image uses the NIC IP selected above (rebuild after changing Wi-Fi)"); lvmInfo.Location = new Point(394, y + 7); Add(lvmInfo);
         y += 40;
-        // 芯片：AMD(Ryzen) 与 Atom(Intel MCU2) 的 lvm2 堆布局不同 → 元数据里 pe 调参不同
-        var lvmChipLbl = Ui.Sub1("车机芯片"); lvmChipLbl.Location = new Point(24, y + 7); Add(lvmChipLbl);
+        // Chip: AMD (Ryzen) and Atom (Intel MCU2) have different lvm2 heap layouts, so the pe tuning in the metadata differs
+        var lvmChipLbl = Ui.Sub1("Car chip"); lvmChipLbl.Location = new Point(24, y + 7); Add(lvmChipLbl);
         var lvmChip = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 170, Location = new Point(84, y) }; Add(lvmChip);
-        lvmChip.Items.Add("AMD（Ryzen · infoz）");
-        lvmChip.Items.Add("Atom（Intel MCU2 · ice）");
+        lvmChip.Items.Add("AMD (Ryzen - infoz)");
+        lvmChip.Items.Add("Atom (Intel MCU2 - ice)");
         lvmChip.SelectedIndex = 0;
-        var lvmChipHint = Ui.Sub1("选错芯片 = pvscan 读完元数据就退出（不执行加载器）"); lvmChipHint.Location = new Point(264, y + 7); Add(lvmChipHint);
+        var lvmChipHint = Ui.Sub1("Wrong chip = pvscan exits after reading the metadata (loader never runs)"); lvmChipHint.Location = new Point(264, y + 7); Add(lvmChipHint);
         y += 34;
-        // 代理：SSH 反连（默认）/ 扇区邮箱（免网络，插车 10 秒拔回电脑就能看结果）
-        var lvmAgentLbl = Ui.Sub1("代理"); lvmAgentLbl.Location = new Point(24, y + 7); Add(lvmAgentLbl);
+        // Agent: SSH reverse-connect (default) / sector mailbox (no network; 10 seconds in the car, then back to the PC to see the result)
+        var lvmAgentLbl = Ui.Sub1("Agent"); lvmAgentLbl.Location = new Point(24, y + 7); Add(lvmAgentLbl);
         var lvmAgent = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 420, Location = new Point(84, y) }; Add(lvmAgent);
-        lvmAgent.Items.Add("SSH 反连（需本机 HTTP 8000 + 2222）");
-        lvmAgent.Items.Add("扇区邮箱（预埋 id; uname -a，免网络）");
-        lvmAgent.Items.Add("扇区邮箱 + 预埋触发命令（拉 fixip.sh）");
+        lvmAgent.Items.Add("SSH reverse-connect (needs local HTTP 8000 + 2222)");
+        lvmAgent.Items.Add("Sector mailbox (pre-embedded id; uname -a, no network)");
+        lvmAgent.Items.Add("Sector mailbox + pre-embedded trigger command (fetches fixip.sh)");
         lvmAgent.SelectedIndex = 0;
-        var lvmAgentHint = Ui.Sub1("邮箱版插车 10 秒 → 拔回电脑 →「LVM 盘检查」看输出区"); lvmAgentHint.Location = new Point(514, y + 7); Add(lvmAgentHint);
+        var lvmAgentHint = Ui.Sub1("Mailbox version: 10 seconds in the car → back to the PC → \"Check LVM drive\" to see the output area"); lvmAgentHint.Location = new Point(514, y + 7); Add(lvmAgentHint);
         y += 44;
 
-        // 组3 一键操作
-        var g3 = Ui.Group("3. 一键操作"); g3.Location = new Point(20, y); Add(g3); y += 26;
-        var bMake = Ui.Primary("一键制作 U 盘并启动 SSH", 210); bMake.Location = new Point(24, y); Add(bMake);
-        var bSsh = Ui.Btn("只启动 SSH 通道", 130); bSsh.Location = new Point(246, y); Add(bSsh);
-        var bRoot = Ui.Btn("进入 Root SSH", 120); bRoot.Location = new Point(386, y); Add(bRoot);
-        var bStat = Ui.Btn("检查状态", 96); bStat.Location = new Point(516, y); Add(bStat);
-        var bDbg = Ui.Btn("调试日志", 110); bDbg.Location = new Point(620, y); Add(bDbg);
+        // Group 3: one-click actions
+        var g3 = Ui.Group("3. One-click actions"); g3.Location = new Point(20, y); Add(g3); y += 26;
+        var bMake = Ui.Primary("One-click USB build + start SSH", 210); bMake.Location = new Point(24, y); Add(bMake);
+        var bSsh = Ui.Btn("Start SSH tunnel only", 130); bSsh.Location = new Point(246, y); Add(bSsh);
+        var bRoot = Ui.Btn("Open Root SSH", 120); bRoot.Location = new Point(386, y); Add(bRoot);
+        var bStat = Ui.Btn("Check status", 96); bStat.Location = new Point(516, y); Add(bStat);
+        var bDbg = Ui.Btn("Debug log", 110); bDbg.Location = new Point(620, y); Add(bDbg);
         y += 40;
-        var bStop = Ui.Btn("停止后台服务", 110); bStop.Location = new Point(24, y); Add(bStop);
+        var bStop = Ui.Btn("Stop backend services", 110); bStop.Location = new Point(24, y); Add(bStop);
         var status = Ui.Sub1(StatusText()); status.Location = new Point(150, y + 7); Add(status);
         y += 42;
-        var logLbl = Ui.Sub1("日志（若「车机隧道 2200」一直未连接，点上方「调试日志」看车机有没有来拉 fixip.sh / 有没有反连 2222）"); logLbl.Location = new Point(24, y); Add(logLbl); y += 20;
+        var logLbl = Ui.Sub1("Log (if \"Car tunnel 2200\" stays disconnected, click \"Debug log\" above to see whether the car fetched fixip.sh / reverse-connected to 2222)"); logLbl.Location = new Point(24, y); Add(logLbl); y += 20;
         var log = new TextBox
         {
             Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical,
@@ -161,13 +161,13 @@ internal static class PageHome
         void Log(string t) => log.AppendText($"[{DateTime.Now:HH:mm:ss}] {t}\r\n");
         void LogDiag() { foreach (var ln in ServiceMgr.DiagSummary().Split('\n')) { var s = ln.TrimEnd('\r'); if (s.Trim().Length > 0) Log(s); } }
         y += 216;
-        var usage = Ui.Sub1("先对固件选路：车机 软件 → 版本号 是 2026.26.200.11 及以下 → 用 2 区 + 3 区「一键制作 U 盘并启动 SSH」（只写末扇区，不清盘）；"
-                          + "是 2026.26.300.12 → 用 2b 区（整盘写，会清空 U 盘，插车机等 5~10 秒再拔）。两条链互斥：U 盘整盘被认成 LVM2_member 时 REMOVE_CMD 不会触发，反之亦然。"
-                          + "电脑和车机必须在同一个可互通的 Wi-Fi；换 Wi-Fi / 换 IP 后要重新制作一次。");
+        var usage = Ui.Sub1("Pick the path by firmware first: car Software → version is 2026.26.200.11 or below → use sections 2 + 3, \"One-click USB build + start SSH\" (last sector only, drive not wiped); "
+                          + "2026.26.300.12 → use section 2b (whole-disk write, wipes the USB drive; leave it in the car 5-10 seconds before removing). The two chains are mutually exclusive: when the whole disk is recognized as LVM2_member, REMOVE_CMD will not trigger, and vice versa. "
+                          + "PC and car must be on the same mutually reachable Wi-Fi; rebuild after changing Wi-Fi / IP.");
         usage.Location = new Point(20, y); usage.MaximumSize = new Size(1040, 0); Add(usage);
 
         void RefreshStatus() { status.Text = StatusText(); }
-        bStat.Click += (s, e) => { RefreshStatus(); Log("状态：" + status.Text); LogDiag(); };
+        bStat.Click += (s, e) => { RefreshStatus(); Log("Status: " + status.Text); LogDiag(); };
         bDbg.Click += (s, e) => DebugLog.Show(bDbg.FindForm()!);
         bSsh.Click += (s, e) =>
         {
@@ -175,53 +175,53 @@ internal static class PageHome
             if (nic.SelectedIndex >= 0 && nic.SelectedIndex < nics.Count) { sip = nics[nic.SelectedIndex].ip; smac = nics[nic.SelectedIndex].mac; }
             ServiceMgr.Start(out var m, sip, smac); Log(m); LogDiag(); RefreshStatus();
         };
-        bStop.Click += (s, e) => { ServiceMgr.Stop(); Log("已停止后台服务"); RefreshStatus(); };
+        bStop.Click += (s, e) => { ServiceMgr.Stop(); Log("Backend services stopped"); RefreshStatus(); };
         bMake.Click += (s, e) =>
         {
             var d = SelDisk();
-            if (d == null) { Log("⚠️ 先选择 U 盘"); return; }
-            if (!ServiceMgr.IsAdmin()) { Log("⚠️ 写盘需要管理员权限：请关闭程序，右键「以管理员身份运行」后再试。"); MessageBox.Show("写 U 盘需要管理员权限，请右键「以管理员身份运行」本程序。", "Tesla Root SSH"); return; }
+            if (d == null) { Log("⚠️ Select a USB drive first"); return; }
+            if (!ServiceMgr.IsAdmin()) { Log("⚠️ Writing the drive needs administrator rights: close the app, right-click and \"Run as administrator\", then retry."); MessageBox.Show("Writing the USB drive needs administrator rights; right-click this app and choose \"Run as administrator\".", "Tesla Root SSH"); return; }
             var ip = (nic.SelectedIndex >= 0 && nic.SelectedIndex < nics.Count) ? nics[nic.SelectedIndex].ip : "";
             var nmac = (nic.SelectedIndex >= 0 && nic.SelectedIndex < nics.Count) ? nics[nic.SelectedIndex].mac : "";
-            if (ip == "") { Log("⚠️ 未探测到电脑 IP"); return; }
+            if (ip == "") { Log("⚠️ No PC IP detected"); return; }
             ServiceMgr.Start(out var sm, ip, nmac); Log(sm); LogDiag();
-            Log($"正在写 PhysicalDrive{d.Index}（LBA {d.Lba}），只写末 512 字节…");
+            Log($"Writing PhysicalDrive{d.Index} (LBA {d.Lba}), last 512 bytes only...");
             try
             {
                 var cmd = BuildTrigger(ip);
                 var r = UsbDisk.Write(d.Index, cmd);
                 Log(r.Msg + (r.Ok ? "" : ""));
-                if (r.Ok) MessageBox.Show("制作成功！只写末 512 字节，未清空 U 盘。\n插到车机 USB 口，等 3~5 秒再拔掉。", "Tesla Root SSH");
+                if (r.Ok) MessageBox.Show("Build succeeded! Only the last 512 bytes were written; the USB drive was not wiped.\nPlug it into the car USB port, wait 3-5 seconds, then remove it.", "Tesla Root SSH");
                 UpdDisk();
             }
-            catch (Exception ex) { Log("写盘异常：" + ex.Message); }
+            catch (Exception ex) { Log("Drive write error: " + ex.Message); }
             RefreshStatus();
         };
         bChk.Click += (s, e) =>
         {
-            var d = SelDisk(); if (d == null) { Log("先选 U 盘"); return; }
-            if (!ServiceMgr.IsAdmin()) { Log("⚠️ 检查扇区需管理员权限"); return; }
+            var d = SelDisk(); if (d == null) { Log("Select a USB drive first"); return; }
+            if (!ServiceMgr.IsAdmin()) { Log("⚠️ Checking the sector needs administrator rights"); return; }
             var r = UsbDisk.Inspect(d.Index);
-            Log($"扇区检查：{r.Msg}（LBA {r.Lba}，扇区 {r.BytesPerSector} 字节）");
-            if (r.Sector != null) Log("  前 64 字节：" + BitConverter.ToString(r.Sector, 0, 64).Replace("-", " "));
+            Log($"Sector check: {r.Msg} (LBA {r.Lba}, {r.BytesPerSector}-byte sectors)");
+            if (r.Sector != null) Log("  First 64 bytes: " + BitConverter.ToString(r.Sector, 0, 64).Replace("-", " "));
         };
         bRes.Click += (s, e) =>
         {
-            var d = SelDisk(); if (d == null) { Log("先选 U 盘"); return; }
-            if (!ServiceMgr.IsAdmin()) { Log("⚠️ 恢复需管理员权限"); return; }
+            var d = SelDisk(); if (d == null) { Log("Select a USB drive first"); return; }
+            if (!ServiceMgr.IsAdmin()) { Log("⚠️ Restore needs administrator rights"); return; }
             var r = UsbDisk.Restore(d.Index); Log(r.Msg);
         };
         bLvm.Click += (s, e) =>
         {
             var d = SelDisk();
-            if (d == null) { Log("⚠️ 先选择 U 盘"); return; }
-            if (!ServiceMgr.IsAdmin()) { Log("⚠️ 写盘需要管理员权限：请关闭程序，右键「以管理员身份运行」后再试。"); MessageBox.Show("写 U 盘需要管理员权限，请右键「以管理员身份运行」本程序。", "Tesla Root SSH"); return; }
+            if (d == null) { Log("⚠️ Select a USB drive first"); return; }
+            if (!ServiceMgr.IsAdmin()) { Log("⚠️ Writing the drive needs administrator rights: close the app, right-click and \"Run as administrator\", then retry."); MessageBox.Show("Writing the USB drive needs administrator rights; right-click this app and choose \"Run as administrator\".", "Tesla Root SSH"); return; }
             var ip = (nic.SelectedIndex >= 0 && nic.SelectedIndex < nics.Count) ? nics[nic.SelectedIndex].ip : "";
-            if (ip == "") { Log("⚠️ 未探测到电脑 IP"); return; }
-            var ok = MessageBox.Show($"将整盘写入 128 MiB 到 PhysicalDrive{d.Index}，会清空该 U 盘的全部原有数据。\n\n继续？", "Tesla Root SSH", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning);
-            if (ok != DialogResult.OK) { Log("已取消 LVM 写盘"); return; }
-            Log($"正在生成 128 MiB LVM 镜像（REV_HOSTS={ip}）…");
-            // REV_HOSTS：选中的网卡 IP 排最前，其次其他私有 IP（与 make_fixip 的合并顺序一致）
+            if (ip == "") { Log("⚠️ No PC IP detected"); return; }
+            var ok = MessageBox.Show($"This writes a whole-disk 128 MiB image to PhysicalDrive{d.Index} and wipes all existing data on the USB drive.\n\nContinue?", "Tesla Root SSH", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning);
+            if (ok != DialogResult.OK) { Log("LVM drive write cancelled"); return; }
+            Log($"Generating the 128 MiB LVM image (REV_HOSTS={ip})...");
+            // REV_HOSTS: the selected NIC IP first, then the other private IPs (same merge order as make_fixip)
             var ips = new List<string> { ip };
             foreach (var n in nics) if (!ips.Contains(n.ip)) ips.Add(n.ip);
             var chipArg = lvmChip.SelectedIndex == 1 ? "atom" : "amd";
@@ -230,27 +230,27 @@ internal static class PageHome
             var (rc, o) = Backend.RunPython("lvm_usb.py", $"--build --ips \"{string.Join(" ", ips)}\" --port 2222 --chip {chipArg}{agentArg}");
             if (rc != 0 || !o.Contains("\"ok\": true"))
             {
-                Log("❌ 生成 LVM 镜像失败：" + o.Trim());
+                Log("❌ Failed to generate the LVM image: " + o.Trim());
                 return;
             }
-            Log("镜像已生成，开始整盘写入…");
+            Log("Image generated; starting the whole-disk write...");
             try
             {
                 var image = System.IO.File.ReadAllBytes(LvmDisk.ImagePath);
                 var r = LvmDisk.Write(d.Index, image);
                 Log(r.Msg);
-                if (r.Ok) MessageBox.Show("制作成功！整盘写入 128 MiB LVM 镜像（会清空 U 盘）。\n插到车机 USB 口，等 5~10 秒再拔掉。"
-                    + (agentArg.Length > 0 ? "\n扇区邮箱模式：插车 10 秒后拔回电脑，点「LVM 盘检查」看输出区有没有 uid=0(root)。" : ""), "Tesla Root SSH");
+                if (r.Ok) MessageBox.Show("Build succeeded! Wrote the whole-disk 128 MiB LVM image (wipes the USB drive).\nPlug it into the car USB port, wait 5-10 seconds, then remove it."
+                    + (agentArg.Length > 0 ? "\nSector-mailbox mode: after 10 seconds in the car, bring it back to the PC and click \"Check LVM drive\" to see whether the output area contains uid=0(root)." : ""), "Tesla Root SSH");
                 UpdDisk();
             }
-            catch (Exception ex) { Log("LVM 写盘异常：" + ex.Message); }
+            catch (Exception ex) { Log("LVM drive write error: " + ex.Message); }
         };
         bLvmChk.Click += (s, e) =>
         {
-            var d = SelDisk(); if (d == null) { Log("先选 U 盘"); return; }
-            if (!ServiceMgr.IsAdmin()) { Log("⚠️ 检查 LVM 盘需管理员权限"); return; }
+            var d = SelDisk(); if (d == null) { Log("Select a USB drive first"); return; }
+            if (!ServiceMgr.IsAdmin()) { Log("⚠️ Checking the LVM drive needs administrator rights"); return; }
             var r = LvmDisk.Inspect(d.Index);
-            Log($"LVM 盘检查：{r.Msg}");
+            Log($"LVM drive check: {r.Msg}");
         };
         bRoot.Click += (s, e) => OpenRootSsh(Log);
 
@@ -264,10 +264,10 @@ internal static class PageHome
 
     private static string StatusText()
     {
-        // 一次 netstat 取全端口（原来调三次 PortUp，每 2 秒开 3 个 cmd，还都只按子串判）
+        // One netstat call for all ports (previously three PortUp calls, spawning 3 cmd processes every 2 seconds, all substring-matched)
         var ps = ServiceMgr.ListeningPorts();
         bool h = ps.Contains(8000), s = ps.Contains(2222), t = ps.Contains(2200);
-        return $"HTTP 8000：{(h ? "正常" : "未启动")}   |   反向 SSH 2222：{(s ? "正常" : "未启动")}   |   车机隧道 2200：{(t ? "已连通" : "未连接")}";
+        return $"HTTP 8000: {(h ? "ok" : "not started")}   |   Reverse SSH 2222: {(s ? "ok" : "not started")}   |   Car tunnel 2200: {(t ? "connected" : "not connected")}";
     }
 
     private static string BuildTrigger(string ip)
@@ -288,8 +288,8 @@ internal static class PageHome
                 Arguments = "/k " + cmd,
                 UseShellExecute = true
             });
-            log("已打开 Root SSH 终端（先确保隧道已连通）");
+            log("Opened the Root SSH terminal (make sure the tunnel is connected first)");
         }
-        catch (Exception ex) { log("打开 SSH 失败：" + ex.Message); }
+        catch (Exception ex) { log("Failed to open SSH: " + ex.Message); }
     }
 }

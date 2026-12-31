@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""制作/维护 Tesla REMOVE_CMD 触发 U 盘（macOS）。
+"""Create/maintain the Tesla REMOVE_CMD trigger USB drive (macOS).
 
-原版行为：只写 U 盘「倒数第 2 扇区」(512 字节)，保留盘内其他文件；
-写入前备份原扇区、写入后回读校验、失败自动写回。另有「扇区检查 / 恢复原扇区」。
+Stock behavior: only write the USB drive's "second-to-last sector" (512 bytes), keeping other files on the drive;
+back up the original sector before writing, read back to verify after writing, and auto-restore on failure. Also "sector inspect / restore original sector".
 
-子命令（供 SwiftUI app 调用，输出 JSON）：
-  --info                 列出外接物理盘（型号/容量/总扇区/目标 LBA）
-  --inspect DEV          只读检查 DEV 的 N-2 扇区（是否含触发命令、十六进制、解码命令）
-  --restore DEV [--bak F] 把备份的原扇区写回 DEV（默认最新一份）
-  --device DEV --ips "..." [--yes]  只写末 512 字节（需 root）
-  --image/--size-mb/--hex  旧造整盘镜像路径（测试用）
+Subcommands (called by the SwiftUI app, JSON output):
+  --info                 list external physical disks (model/capacity/total sectors/target LBA)
+  --inspect DEV          read-only inspect DEV's N-2 sector (whether it contains a trigger command, hex, decoded command)
+  --restore DEV [--bak F] write the backed-up original sector back to DEV (latest by default)
+  --device DEV --ips "..." [--yes]  write only the last 512 bytes (needs root)
+  --image/--size-mb/--hex  legacy whole-disk image creation path (for testing)
 """
 import argparse
 import subprocess
@@ -79,19 +79,19 @@ def find_backup(dev):
 def restore(dev, bak=None):
     path = bak or find_backup(dev)
     if not path or not os.path.exists(path):
-        return dict(ok=False, msg='没有找到该盘的扇区备份')
+        return dict(ok=False, msg='no sector backup found for this disk')
     data = open(path, 'rb').read()
     try:
         lba = usbdisk.restore_sector(dev, data)
         return dict(ok=True, lba=lba, backup=path)
     except PermissionError as e:
-        return dict(ok=False, msg='写盘被内核拒绝：%s' % (str(e) or '权限不足'))
+        return dict(ok=False, msg='disk write rejected by the kernel: %s' % (str(e) or 'insufficient permission'))
     except Exception as e:
         return dict(ok=False, msg=str(e))
 
 
 def diagnose(dev):
-    """写盘可行性诊断：设备属性、挂载状态、两条写路径是否可打开。"""
+    """Disk-write feasibility diagnostics: device attributes, mount state, whether both write paths can be opened."""
     try:
         return dict(ok=True, **usbdisk.diagnose(dev))
     except Exception as e:
@@ -99,8 +99,8 @@ def diagnose(dev):
 
 
 def _write_diag_log(dev, exc):
-    """把完整诊断落到日志，避免 GUI 截断后看不到关键字段。
-    写在与脚本同目录，root 与普通用户都可达，也方便 tail 查看。"""
+    """Write the full diagnostics to a log, so key fields are not lost when the GUI truncates.
+    Written in the same directory as the script, reachable by both root and normal users, easy to tail."""
     try:
         d = diagnose(dev)
         d['error'] = str(exc)
@@ -116,9 +116,9 @@ def _write_diag_log(dev, exc):
 
 def make_tail(dev, ips, yes):
     if not yes:
-        return dict(ok=False, msg='需要 --yes 确认')
+        return dict(ok=False, msg='--yes confirmation required')
     if not ips:
-        return dict(ok=False, msg='没有候选 IP')
+        return dict(ok=False, msg='no candidate IP')
     try:
         r = usbdisk.write_tail(dev, trigger_cmd(ips).encode())
         return dict(ok=True, lba=r['lba'], backup=r['backup'],
@@ -126,7 +126,7 @@ def make_tail(dev, ips, yes):
                     unmounted=r.get('unmounted') or [])
     except PermissionError as e:
         log = _write_diag_log(dev, e)
-        return dict(ok=False, msg=str(e) or '权限不足',
+        return dict(ok=False, msg=str(e) or 'insufficient permission',
                     diag_log=log, euid=os.geteuid())
     except Exception as e:
         return dict(ok=False, msg=str(e))
@@ -160,16 +160,16 @@ def main():
         ips = a.ips.split() if a.ips else pc_ips()
         print(json.dumps(make_tail(a.device, ips, a.yes), ensure_ascii=False)); return
 
-    # 旧造镜像路径（测试/离线）
+    # Legacy image-creation path (testing/offline)
     ips = a.ips.split() if a.ips else pc_ips()
     if not ips:
-        sys.exit('[!] 没找到局域网 IP')
+        sys.exit('[!] no LAN IP found')
     sec = usbdisk.build_payload_sector(trigger_cmd(ips).encode())
     if a.hex:
         usbdisk.dump_hex(sec); return
     img = a.image or 'tesla_trigger.img'
     usbdisk.make_image(img, a.size_mb, sec, b'TESLACAM')
-    print('[+] 镜像已生成: %s' % img)
+    print('[+] image generated: %s' % img)
 
 
 if __name__ == '__main__':

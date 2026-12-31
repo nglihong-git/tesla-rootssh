@@ -72,7 +72,7 @@ class TestB1B2WebcamFull(unittest.TestCase):
             res = mcu_mod.apply_webcam_full(do_restart=True)
 
         self.assertTrue(res["ok"], res)
-        # B1: xpin tolerant（上游 xpin_off()：模块不存在时返回 __NO_XPIN__ 视为成功）
+        # B1: xpin tolerant (upstream xpin_off(): returns __NO_XPIN__ when the module is absent, treated as success)
         self.assertTrue(any("else echo __NO_XPIN__" in c for c in cmds))
         # B1: absolute path /usr/local/bin/sdv with &&
         sdv_cmds = [c for c in cmds if "FEATURE_CamViewerServiceEnabled" in c]
@@ -111,7 +111,7 @@ class TestB1B2WebcamFull(unittest.TestCase):
                 mock.patch.object(mcu_mod, "note_state"):
             res = mcu_mod.apply_webcam_full(do_restart=True)
         self.assertFalse(res["ok"])
-        sdv_step = [s for s in res["steps"] if "持久开关" in s["step"]][0]
+        sdv_step = [s for s in res["steps"] if "Persistent switch" in s["step"]][0]
         self.assertFalse(sdv_step["ok"])
 
 
@@ -120,7 +120,7 @@ class TestB3RevertMounts(unittest.TestCase):
         with mock.patch.object(mcu_mod, "tunnel_up", return_value=False):
             res = mcu_mod.revert_webcam_full()
         self.assertFalse(res["ok"])
-        self.assertIn("隧道未连通", res["msg"])
+        self.assertIn("tunnel is not connected", res["msg"])
 
     def test_revert_webcam_full_restarts_vapi_when_unused(self):
         cmds = []
@@ -159,7 +159,7 @@ class TestB3RevertMounts(unittest.TestCase):
         self.assertTrue(res["ok"], res)
         mock_umount.assert_not_called()
         self.assertFalse(any(mcu_mod.VAPI_COPY in c for c in cmds))
-        self.assertTrue(any("保留 libQtCarVAPI 挂载" in s["step"] for s in res["steps"]))
+        self.assertTrue(any("Keep libQtCarVAPI mount" in s["step"] for s in res["steps"]))
 
     def test_car_patch_revert_lib_preserves_cg_cv_when_webcam_full_active(self):
         gid = "fsd"
@@ -178,7 +178,7 @@ class TestB3RevertMounts(unittest.TestCase):
 
         self.assertTrue(res["ok"], res)
         mock_umount.assert_not_called()
-        kept = [s["step"] for s in res["steps"] if "保留" in s["step"]]
+        kept = [s["step"] for s in res["steps"] if "Keep" in s["step"]]
         self.assertTrue(any("CG" in k for k in kept))
         self.assertTrue(any("CV" in k for k in kept))
 
@@ -250,7 +250,7 @@ class TestM2M3M6Fixes(unittest.TestCase):
         self.assertEqual(called, ["mcu", "noelon"])
         self.assertTrue(res["ok"])
         self.assertTrue(res.get("warnings"))
-        self.assertIn("冲突提示", res["msg"])
+        self.assertIn("Conflict notice", res["msg"])
 
     def _sym_lay(self):
         return {
@@ -285,7 +285,7 @@ class TestM2M3M6Fixes(unittest.TestCase):
         self.assertEqual(r["off"], 0x20)
         self.assertIsNone(err2)
         self.assertEqual(r2["off"], 0x20)
-        # .dynsym 只拉一次（base64），第二个符号走本地索引（_DYN_CACHE）
+        # .dynsym is pulled only once (base64); the second symbol uses the local index (_DYN_CACHE)
         pulls = [c for c in cmds if "base64" in c]
         self.assertEqual(len(pulls), 1, cmds)
         self.assertIn("tail -c +401 /fake", pulls[0])
@@ -344,7 +344,7 @@ class TestM2M3M6Fixes(unittest.TestCase):
                                        "drivemodes30012", "theater30012", "summon30012",
                                        "otahide", "summon", "fsd"])
         fsd = by_id["fsd"]["patches"]
-        # B2：基础 off/old 保持原版构建，fsd-cn 的实测偏移放 per_build（带符号名供换构建重定位）
+        # B2: base off/old stay on the stock build; measured fsd-cn offsets go in per_build (with symbol names for relocation across builds)
         has = [p for p in fsd if p["var"] == "CG" and "hasFSDControl" in p["sub"]][0]
         self.assertEqual(has["off"], 63995552)
         self.assertEqual(has.get("sym"), "_ZN12VehicleUtils13hasFSDControlEv")
@@ -357,7 +357,7 @@ class TestM2M3M6Fixes(unittest.TestCase):
                     self.assertTrue(p["sym"].startswith("_Z"))
 
 class TestAgyReviewFixes(unittest.TestCase):
-    """回归：agy 复核 f71f0f1 发现的 4 项阻塞 + 2 项顺手小修。"""
+    """Regression: 4 blockers found in agy's review of f71f0f1 + 2 small drive-by fixes."""
 
     def test_tesla_groups_sym_unique_and_theater_second_entry(self):
         import tesla_groups
@@ -415,7 +415,7 @@ class TestAgyReviewFixes(unittest.TestCase):
         self.assertTrue(any(want in c for c in cmds), cmds)
 
     def test_reloc_if_unknown_skips_missing_copy_and_hits_cache(self):
-        # 缺副本（d["sz"] 里缺某个库）→ 不调用 _ensure_layout，也不落空缓存
+        # Missing copy (a library absent from d["sz"]) -> do not call _ensure_layout and do not write an empty cache
         d_missing = {"sz": {"CG": "100"}, "bt": {}, "og": {}, "mt": {}, "no": {}}
         with mock.patch.object(car_patch, "_layout", return_value={}), \
                 mock.patch.object(car_patch, "_classify", return_value="unknown"), \
@@ -429,7 +429,7 @@ class TestAgyReviewFixes(unittest.TestCase):
         mock_save.assert_not_called()
         mock_probe.assert_not_called()
 
-        # 单库/多库组共存：缓存命中，不重复拉 .dynsym（vent 在 fsd-cn 下含 CG+CV，原版仅 CG）
+        # Single-library and multi-library groups coexisting: cache hit, .dynsym is not pulled again (vent has CG+CV under fsd-cn, only CG on stock)
         d_both = {"sz": {"CG": "100", "CV": "200"}, "bt": {}, "og": {}, "mt": {}, "no": {}}
         lay = {
             "vent": {"sz": {v: d_both["sz"][v] for v in car_patch._group_vars("vent")},
@@ -447,7 +447,7 @@ class TestAgyReviewFixes(unittest.TestCase):
         mock_ens.assert_not_called()
         mock_probe.assert_not_called()
 
-        # 尺寸对不上（换了构建）才触发重算
+        # Only a size mismatch (build changed) triggers recomputation
         d_changed = {"sz": {"CG": "999", "CV": "200"}, "bt": {}, "og": {}, "mt": {}, "no": {}}
         with mock.patch.object(car_patch, "_layout", return_value=lay), \
                 mock.patch.object(car_patch, "_classify", return_value="unknown"), \
@@ -475,7 +475,7 @@ class TestAgyReviewFixes(unittest.TestCase):
 
 
 class TestSync5e2e086(unittest.TestCase):
-    """回归：上游 5e2e086（issue #15 #16 #17 #18）与本地 fsd-cn 适配合并。"""
+    """Regression: merging upstream 5e2e086 (issues #15 #16 #17 #18) with the local fsd-cn adaptation."""
 
     def test_otahide_entry_new_and_reloc_merges_with_fsd_cn(self):
         otahide = car_patch.BY_ID["otahide"]["patches"]
@@ -497,8 +497,8 @@ class TestSync5e2e086(unittest.TestCase):
         self.assertEqual(hit["new"], "c3909090")
         self.assertTrue(hit.get("reloc"))
 
-        # _ensure_layout entry_new 分支：内置偏移对不上 → 改用符号入口 ret；
-        # 内置偏移本来就命中（本构建）→ 不改行为
+        # _ensure_layout entry_new branch: built-in offset does not match -> use the symbol entry ret instead;
+        # built-in offset already matches (this build) -> behavior unchanged
         saved = {}
 
         def fake_save(lay_):
@@ -536,7 +536,7 @@ class TestSync5e2e086(unittest.TestCase):
         self.assertEqual(n2, 0)
         self.assertEqual(saved["otahide"]["map"], {})
 
-        # 内置偏移命中 p["new"] 时也跳过重定位
+        # Also skip relocation when the built-in offset matches p["new"]
         saved.clear()
         with mock.patch.dict(car_patch.BY_ID, {"otahide": fake_group}), \
                 mock.patch.object(car_patch, "_layout", return_value={}), \
@@ -549,7 +549,7 @@ class TestSync5e2e086(unittest.TestCase):
         self.assertEqual(n3, 0)
         self.assertEqual(saved["otahide"]["map"], {})
 
-        # entry_new 入口字节不够长 → 记 note 并跳过
+        # entry_new entry bytes are not long enough -> record a note and skip
         saved.clear()
         short_sym = ({"off": 500, "old": "415741", "size": 10}, None)
         with mock.patch.dict(car_patch.BY_ID, {"otahide": fake_group}), \
@@ -562,7 +562,7 @@ class TestSync5e2e086(unittest.TestCase):
             n4, notes4 = car_patch._ensure_layout("otahide", ["CG"], force=True)
         self.assertEqual(n4, 0)
         self.assertEqual(saved["otahide"]["map"], {})
-        self.assertTrue(any("入口字节不够长" in x for x in notes4), notes4)
+        self.assertTrue(any("entry bytes are not long enough" in x for x in notes4), notes4)
 
     def _fsdcn_layout(self):
         ot = car_patch.BY_ID["otahide"]["patches"]
@@ -648,7 +648,7 @@ class TestSync5e2e086(unittest.TestCase):
         def fake_sym(path, lay, sym, n=None):
             return sym_map[sym], None
 
-        # 读到的 old 已是目标/入口补丁字节，且没有其它组可回查原厂 old → 宁可不落盘
+        # The old read back is already the target/entry patch bytes and no other group can supply the stock old -> prefer not to write to disk
         with mock.patch.object(car_patch, "_layout", return_value={}), \
                 mock.patch.object(car_patch, "_file_sizes", return_value={"CG": "100"}), \
                 mock.patch.object(car_patch.mcu_mod, "_elf_layout", return_value={}), \
@@ -658,14 +658,14 @@ class TestSync5e2e086(unittest.TestCase):
             n, notes = car_patch._ensure_layout("otahide", ["CG"], force=True)
         self.assertEqual(n, 1, (n, notes))
         m = saved["otahide"]["map"]
-        # 只有 canUpdate（old != target）能安全落盘；其余 3 处入口已被打过，不得写 old==new
+        # Only canUpdate (old != target) may be written safely; the other 3 entries are already patched and must not be written with old==new
         self.assertEqual(list(m.keys()), [car_patch._pkey(ot[0])])
         self.assertEqual(m[car_patch._pkey(ot[0])]["old"], "41564155")
         for key, hit in m.items():
             target = hit.get("new") or next(p["new"] for p in ot if car_patch._pkey(p) == key)
             self.assertNotEqual(hit["old"].lower(), target.lower(), key)
-        self.assertTrue(any("未缓存" in x for x in notes), notes)
-        # 同符号异长冲突目标（如 4B/5B/6B）同样不得被当成原厂 old 落盘
+        self.assertTrue(any("not cached" in x for x in notes), notes)
+        # Conflicting targets of differing lengths for the same symbol (e.g. 4B/5B/6B) likewise must not be written as the stock old
         saved.clear()
         fake_b = {"var": "CG", "off": 100, "old": "488d6424f8", "sym": "_Zfoo",
                   "new": "b001c39090"}
@@ -683,9 +683,9 @@ class TestSync5e2e086(unittest.TestCase):
             nb, notesb = car_patch._ensure_layout("otahide", ["CG"], force=True)
         self.assertEqual(nb, 0)
         self.assertEqual(saved["otahide"]["map"], {})
-        self.assertTrue(any("未缓存" in x for x in notesb), notesb)
+        self.assertTrue(any("not cached" in x for x in notesb), notesb)
 
-        # 无其它组可回查时宁可不落盘（绝不写 old == new）
+        # With no other group to look back at, prefer not to write (never write old == new)
         saved.clear()
         fake_p = {"var": "CG", "off": 100, "old": "01020304", "sym": "_Zdead",
                   "entry_new": "deadbeef", "new": "01020304"}
@@ -701,9 +701,9 @@ class TestSync5e2e086(unittest.TestCase):
             n2, notes2 = car_patch._ensure_layout("otahide", ["CG"], force=True)
         self.assertEqual(n2, 0)
         self.assertEqual(saved["otahide"]["map"], {})
-        self.assertTrue(any("未缓存" in x for x in notes2), notes2)
+        self.assertTrue(any("not cached" in x for x in notes2), notes2)
 
-        # 已毒化的 layout.json：_eff_patches 忽略该命中，_reloc_if_unknown 触发重算
+        # Poisoned layout.json: _eff_patches ignores that hit and _reloc_if_unknown triggers recomputation
         p = ot[1]
         key = car_patch._pkey(p)
         poisoned = {"otahide": {"sz": {"CG": "100"}, "n": 4,
@@ -747,19 +747,19 @@ class TestSync5e2e086(unittest.TestCase):
         with open(os.path.join(MAC_DIR, "app", "RootSSH", "main.swift"), encoding="utf-8") as f:
             sw = f.read()
         self.assertIn('eflags["eap_vapi_gaveup"]', sw)
-        self.assertIn("VAPI 被反复抹回", sw)
+        self.assertIn("VAPI keeps being wiped back", sw)
         with open(os.path.join(ROOT, "win", "PageMcu.cs"), encoding="utf-8") as f:
             cs = f.read()
         self.assertIn("eap_vapi_gaveup", cs)
-        self.assertIn("VAPI 被抹回·已停写", cs)
+        self.assertIn("VAPI wiped back - writes stopped", cs)
 
 
 
 class TestEapAmd30012Path(unittest.TestCase):
-    """PR#27 的 AMD30012 EAP 补丁副本必须落在 /home 持久路径，且不与 B 区共享副本同名。
+    """The PR#27 AMD30012 EAP patch copy must live on the persistent /home path and must not share a name with the zone B shared copy.
 
-    mcu_mod.legacy_cleanup() 每轮都会卸载 /var/car-menu 的挂载并 rm -rf 整个目录，
-    放 /var 会被自己清掉（EAP 重启循环保护失效）。
+    mcu_mod.legacy_cleanup() unmounts /var/car-menu and rm -rf's the whole directory every round,
+    so putting it in /var would let it delete itself (breaking the EAP restart-loop protection).
     """
 
     def test_amd30012_uses_home_copy_and_not_legacy_dir(self):
@@ -779,7 +779,7 @@ class TestEapAmd30012Path(unittest.TestCase):
         self.assertIn(eap_mod.AMD30012_COPY, c)
         self.assertTrue(eap_mod.AMD30012_COPY.startswith("/home/tesla/car-menu/"))
         self.assertNotEqual(eap_mod.AMD30012_COPY,
-                            car_patch.FILES["CU"]["copy"])  # 不与 summon 组共享副本同名
+                            car_patch.FILES["CU"]["copy"])  # must not share a name with the summon group's shared copy
         self.assertIn("mkdir -p /home/tesla/car-menu", c)
         self.assertIn("mount --bind", c)
 
@@ -814,10 +814,10 @@ class TestEapFailClosedHardening(unittest.TestCase):
         import eap_mod
         script = eap_mod._keepalive_rendered()
         self.assertIn('if [ "$n" -ge 1 ]; then', script)
-        self.assertIn("不再自动重写", script)
+        self.assertIn("no longer rewritten automatically", script)
 
     def test_restore_runs_summon_before_drivemodes_and_allows_noelon_with_a_zone(self):
-        # PR40 之后 drivemodes/EAP 都要 summon 已挂载；trs_state 的组顺序不可信，重放要先 summon
+        # After PR40, drivemodes/EAP both require summon mounted; trs_state group order is untrustworthy, so replay summon first
         import restore
         import car_patch
         order = []
@@ -832,11 +832,11 @@ class TestEapFailClosedHardening(unittest.TestCase):
             restore.restore()
         self.assertEqual(order[0], "summon")
         self.assertLess(order.index("summon"), order.index("drivemodes"))
-        # noelon 现版本保留 hermes-livestream：A 区不再被它拦住
+        # The current noelon keeps hermes-livestream: zone A is no longer blocked by it
         self.assertNotIn(car_patch.mcu_mod.HERMES_SVC, car_patch.NOELON_SVCS)
 
     def test_eap_apply_readback_includes_vapi_autopilotbase(self):
-        # EAP_FEATURES 含 VAPI_autopilotBase，apply 的回读 grep 清单也必须含它，否则 applied_ok 恒假
+        # EAP_FEATURES includes VAPI_autopilotBase, so apply's read-back grep list must include it too, otherwise applied_ok is always false
         import eap_mod
         seen = []
 
@@ -854,8 +854,8 @@ class TestEapFailClosedHardening(unittest.TestCase):
                 mock.patch.object(eap_mod, "revert", return_value={"ok": True}):
             eap_mod.apply(do_autostart=False)
         self.assertTrue(any("VAPI_autopilotBase" in c for c in seen))
-        # 200.11（非 300.12）不能把 VAPI_autopilotBase 写进 keepalive：它在本车是 Basic，
-        # 写 Enhanced 会触发配置重启循环（PR40 修的），回读也会恒失败导致整个 EAP 回滚
+        # On 200.11 (not 300.12), VAPI_autopilotBase must not be written into keepalive: it is Basic on this car,
+        # and writing Enhanced would trigger a config restart loop (fixed by PR40); read-back would also always fail and roll back all of EAP
         self.assertNotIn("VAPI_autopilotBase", eap_mod._features_str(False))
         self.assertIn("VAPI_autopilotBase", eap_mod._features_str(True))
         kv_false = [l for l in eap_mod._keepalive_rendered(False).splitlines()
@@ -902,7 +902,7 @@ class TestCameraAndServiceRecovery(unittest.TestCase):
                 mock.patch.object(mcu_mod, "revert", return_value={"ok": True}) as rollback:
             result = mcu_mod.apply(patches=patches)
         self.assertFalse(result["ok"])
-        self.assertIn("未稳定运行", result["msg"])
+        self.assertIn("did not run stably", result["msg"])
         rollback.assert_called_once()
         self.assertIn("SERVICE_UNSTABLE", commands[-1])
 
@@ -917,7 +917,7 @@ class TestRestartGuardPreconditions(unittest.TestCase):
                 mock.patch.object(mcu_mod, "ssh_ok") as remote:
             result = mcu_mod.apply()
         self.assertFalse(result["ok"])
-        self.assertIn("先启用", result["msg"])
+        self.assertIn("please enable", result["msg"])
         remote.assert_not_called()
 
     def test_eap_apply_aborts_before_data_values_without_summon_guard(self):
@@ -930,7 +930,7 @@ class TestRestartGuardPreconditions(unittest.TestCase):
                 mock.patch.object(eap_mod, "ssh_ok") as remote:
             result = eap_mod.apply()
         self.assertFalse(result["ok"])
-        self.assertIn("必须先确认 summon", result["msg"])
+        self.assertIn("confirm summon", result["msg"])
         remote.assert_not_called()
 
 

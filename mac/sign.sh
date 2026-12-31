@@ -1,19 +1,19 @@
 #!/bin/sh
-# 用一把「持久化」的自签名证书给 .app 签名。
+# Sign the .app with a 'persistent' self-signed certificate.
 #
-# 为什么不能用 ad-hoc（-sign -）：
-# ad-hoc 签名的 designated requirement 是 cdhash H"..."，任何一次重新构建都会变。
-# macOS 的 TCC（完全磁盘访问）按 DR 匹配授权，所以每次更新都会让用户的授权失效，
-# 表现为「隐私设置里明明勾着 RootSSH，却仍报 Operation not permitted」。
-# 改用证书签名后，DR 变成 identifier "com.yg.teslarootssh" and certificate root = H"..."，
-# 只要证书不变，跨版本更新都复用同一份授权。
+# Why ad-hoc (-sign -) does not work:
+# ad-hoc signature's designated requirement is cdhash H"...", which changes on every rebuild.
+# macOS TCC (Full Disk Access) matches grants by DR, so every update invalidates the user's grant,
+# showing up as 'RootSSH is clearly checked in Privacy settings, yet it still reports Operation not permitted'.
+# With certificate signing, the DR becomes identifier "com.yg.teslarootssh" and certificate root = H"...", 
+# and as long as the certificate does not change, updates across versions reuse the same grant.
 #
-# 证书私钥持久化在 ~/Library/Application Support/TeslaRootSSH/signing/，
-# 只生成一次，之后重复使用。
+# The certificate private key is persisted in ~/Library/Application Support/TeslaRootSSH/signing/, 
+# generated only once, then reused.
 #
-# 用法: ./sign.sh /path/to/App.app
+# Usage: ./sign.sh /path/to/App.app
 set -e
-APP="${1:?用法: sign.sh App.app}"
+APP="${1:?Usage: sign.sh App.app}"
 
 CERT_CN="Tesla RootSSH Local Signing"
 SIGN_DIR="$HOME/Library/Application Support/TeslaRootSSH/signing"
@@ -23,9 +23,9 @@ P12="$SIGN_DIR/sign.p12"
 
 mkdir -p "$SIGN_DIR"
 
-# 1) 首次运行才生成证书（私钥与证书都留在 SIGN_DIR，不再重建）
+# 1) Generate the certificate only on first run (private key and certificate stay in SIGN_DIR, never rebuilt)
 if [ ! -f "$P12" ]; then
-    echo "  · 首次生成签名证书（仅此一次）..."
+    echo "  · Generating the signing certificate for the first time (only once)..."
     cat > "$SIGN_DIR/req.cnf" <<EOF
 [req]
 distinguished_name=dn
@@ -47,10 +47,10 @@ EOF
         -out "$P12" -passout pass:"$KCPASS" -name "$CERT_CN" 2>/dev/null
     chmod 600 "$SIGN_DIR/key.pem" "$P12"
 else
-    echo "  · 复用已有签名证书"
+    echo "  · Reusing the existing signing certificate"
 fi
 
-# 2) 临时 keychain（每次重建，但导入的是同一把证书）
+# 2) Temporary keychain (rebuilt each time, but importing the same certificate)
 security delete-keychain "$KEYCHAIN" 2>/dev/null || true
 security create-keychain -p "$KCPASS" "$KEYCHAIN"
 security set-keychain-settings -lut 21600 "$KEYCHAIN"
@@ -60,12 +60,12 @@ security import "$P12" -k "$KEYCHAIN" -P "$KCPASS" \
 security set-key-partition-list -S apple-tool:,apple:,codesign: \
     -s -k "$KCPASS" "$KEYCHAIN" >/dev/null 2>&1
 
-# 3) codesign 要能在 search list 里找到私钥
+# 3) codesign must be able to find the private key in the search list
 ORIG=$(security list-keychains -d user | tr -d ' "')
 security list-keychains -d user -s "$KEYCHAIN" $ORIG
 
-# 4) 签名（--deep 会连带签嵌套内容）
+# 4) Sign (--deep also signs nested content)
 codesign --force --deep --sign "$CERT_CN" --timestamp=none "$APP"
 
-# 5) 恢复 search list
+# 5) Restore the search list
 security list-keychains -d user -s $ORIG

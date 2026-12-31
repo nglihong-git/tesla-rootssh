@@ -10,7 +10,7 @@ public class MainForm : Form
 
     public MainForm()
     {
-        Text = "Tesla 一键 Root + SSH 通道";
+        Text = "Tesla One-Click Root + SSH Tunnel";
         Width = 1140;
         Height = 800;
         StartPosition = FormStartPosition.CenterScreen;
@@ -21,15 +21,15 @@ public class MainForm : Form
         tabs.Dock = DockStyle.Fill;
         tabs.Font = new Font("Microsoft YaHei UI", 9.5F);
 
-        tabs.TabPages.Add(Wrap("① U 盘 / SSH 通道", PageHome.Build()));
-        tabs.TabPages.Add(Wrap("② 车机配置开关", PageConfig.Build()));
-        tabs.TabPages.Add(Wrap("③ 自定义命令", PageCmd.Build()));
-        tabs.TabPages.Add(Wrap("④ 文件管理", PageFiles.Build()));
-        tabs.TabPages.Add(Wrap("⑤ AI 帮改", PageAI.Build()));
-        tabs.TabPages.Add(Wrap("⑥ 车机补丁", PageMcu.Build()));
+        tabs.TabPages.Add(Wrap("1. USB Drive / SSH Tunnel", PageHome.Build()));
+        tabs.TabPages.Add(Wrap("2. Car Config Switches", PageConfig.Build()));
+        tabs.TabPages.Add(Wrap("3. Custom Command", PageCmd.Build()));
+        tabs.TabPages.Add(Wrap("4. File Manager", PageFiles.Build()));
+        tabs.TabPages.Add(Wrap("5. AI Assist", PageAI.Build()));
+        tabs.TabPages.Add(Wrap("6. Car Patches", PageMcu.Build()));
         Controls.Add(tabs);
 
-        // TRS_PAGE=1..6 指定启动页（调试/截图用，同 macOS 版 ROOTSSH_PAGE）
+        // TRS_PAGE=1..6 selects the start page (for debugging/screenshots, same as ROOTSSH_PAGE on macOS)
         var env = Environment.GetEnvironmentVariable("TRS_PAGE");
         if (int.TryParse(env, out var pi) && pi >= 1 && pi <= tabs.TabPages.Count)
             tabs.SelectedIndex = pi - 1;

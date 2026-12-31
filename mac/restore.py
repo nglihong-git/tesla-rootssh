@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""车机重启后一键恢复已安装的补丁（bind-mount / xpin / 标志文件全丢）。
+"""One-click restore of installed patches after a car reboot (bind-mounts / xpin / flag files all lost).
 
-读 /home/tesla/.trs_state.json（/home 重启保留），把记录里启用过的模块按序重放：
-  0) 清理旧路径 /var/car-menu（旧版本副本与旧挂载源）
-  1) B 区 库补丁组（groups 里的每个 lib 组）——先只写补丁/挂载，不重启
-  2) A 区 哨兵回放（mcu 或 live）、摄像头能力全放开（webcam_full）、
-     不闪灯（noflash；A 区 apply 已在共享副本上补回，只有单开它时才单跑）
-  3) C 区 SR 增强（sr 门限值）
-  4) 所有 QtCar 补丁写完后，统一重启本轮实际写入/挂载涉及的服务一次（不再每组重启）
-  5) 重建录像标志文件 / 刷新摄像头开关（服务重启后）
-  6) EAP 无模块（eap）
-  7) B 区 noelon（必须放在 A 区之后：避免 sleep 桩污染 /tmp/hl_run.orig 原版备份）
+Read /home/tesla/.trs_state.json (/home survives reboot) and replay the recorded enabled modules in order:
+  0) Clean up the old path /var/car-menu (old-version copies and old mount sources)
+  1) Zone B library patch groups (each lib group in groups) -- first only write patches/mount, no restart
+  2) Zone A sentry replay (mcu or live), full camera capability unlock (webcam_full),
+     no-flash (noflash; Zone A apply already re-applies it on the shared copy, so it only runs standalone when enabled alone)
+  3) Zone C SR enhancement (sr threshold value)
+  4) After all QtCar patches are written, restart the services actually written/mounted this round once, together (no longer per group)
+  5) Rebuild recording flag files / refresh camera toggles (after service restart)
+  6) EAP without module (eap)
+  7) Zone B noelon (must come after Zone A: avoid the sleep stub polluting the /tmp/hl_run.orig stock backup)
 """
 import os
 import sys
@@ -48,10 +48,10 @@ def _ordered_services(services):
 
 
 def _restart_services_once(services):
-    """所有补丁写入/挂载完成后，统一重启 QtCar 相关服务一次。"""
+    """After all patches are written/mounted, restart the QtCar-related services once, together."""
     svcs = _ordered_services(services)
     if not svcs:
-        return {"ok": True, "msg": "无需重启", "steps": []}
+        return {"ok": True, "msg": "no restart needed", "steps": []}
     slist = " ".join(svcs)
     cmd = (
         "for s in %s; do sv restart $s 2>/dev/null || sv start $s 2>/dev/null; sleep 1; done; "
@@ -70,18 +70,18 @@ def _restart_services_once(services):
     for s in svcs:
         line = by.get(s, "")
         ok = ok and line.startswith("run:")
-        details.append("%s=%s" % (s, line[:80] or "无状态"))
-    steps = [{"step": "统一重启 QtCar 服务（仅一次）", "ok": ok, "detail": "; ".join(details)[:400]}]
+        details.append("%s=%s" % (s, line[:80] or "no status"))
+    steps = [{"step": "Restart QtCar services together (once only)", "ok": ok, "detail": "; ".join(details)[:400]}]
     if ok and "qtcar" in svcs:
         ready, det = _wait_qtcar_ready(45)
-        steps.append({"step": "等待 QtCar 显示就绪", "ok": ready, "detail": det})
+        steps.append({"step": "Wait for QtCar display ready", "ok": ready, "detail": det})
         ok = ok and ready
-    return {"ok": ok, "msg": "服务已统一重启并恢复" if ok else "统一重启后服务状态异常：" + "; ".join(details)[:300],
+    return {"ok": ok, "msg": "services restarted together and recovered" if ok else "service status abnormal after joint restart: " + "; ".join(details)[:300],
             "steps": steps}
 
 
 def _post_restart_cmd(has_mcu, has_live, webcam_full):
-    """拼 _restore_post_restart 的车机命令。返回 (命令段列表, {期望输出标记: 含义})。"""
+    """Assemble the car command for _restore_post_restart. Returns (command segment list, {expected output marker: meaning})."""
     flags = []
     if has_mcu or webcam_full:
         flags.append(mcu_mod.FLAG)
@@ -91,39 +91,39 @@ def _post_restart_cmd(has_mcu, has_live, webcam_full):
     wants = []
     if flags:
         fl = " ".join(flags)
-        # 标志文件写失败就短路到不了 FLAGS_OK；chown/chmod 用 || true 不短路后续开关写入
+        # If writing a flag file fails it short-circuits before FLAGS_OK; chown/chmod use || true so they do not short-circuit later toggle writes
         mk = ["mkdir -p /tmp/dashcam"] + ["printf '\\n' > %s" % f for f in flags]
         parts.append(" && ".join(mk) + " && echo FLAGS_OK")
         parts.append("chown tesla:tesla %s 2>/dev/null || true" % fl)
         parts.append("chmod 770 %s 2>/dev/null || true" % fl)
-        wants.append(("FLAGS_OK", "标志文件"))
+        wants.append(("FLAGS_OK", "flag files"))
     if has_mcu or webcam_full:
         parts.append("i=0; m=0; while [ $i -lt 5 ]; do "
                      "/usr/local/bin/sdv FEATURE_CamViewerServiceEnabled true >/dev/null 2>&1 && "
                      "/usr/local/bin/sdv GUI_CamViewerServiceEnabled true >/dev/null 2>&1 "
                      "&& { m=1; break; }; sleep 1; i=$((i+1)); done; echo \"MSG=$m\"")
-        wants.append(("MSG=1", "sdv 持久开关"))
+        wants.append(("MSG=1", "sdv persistent toggle"))
     if has_mcu or has_live:
-        # CAM_DV 复用 mcu_mod.apply_live 的重试 + lv 回读逻辑（Debug 服务可能刚起）
+        # CAM_DV reuses mcu_mod.apply_live's retry + lv read-back logic (the Debug service may have just started)
         parts.append("i=0; c=0; while [ $i -lt 10 ]; do "
                      "/usr/local/bin/sdv %s true >/dev/null 2>&1; sleep 1; "
                      "v=$(/usr/local/bin/lv %s 2>/dev/null); "
                      "case \"$v\" in *true*) c=1; break;; esac; i=$((i+1)); done; "
                      "echo \"CAM=$c\"" % (mcu_mod.CAM_DV, mcu_mod.CAM_DV))
-        wants.append(("CAM=1", "CAM_DV 回读"))
+        wants.append(("CAM=1", "CAM_DV read-back"))
     return parts, wants
 
 
 def _restore_post_restart(has_mcu, has_live, webcam_full):
-    """服务重启后再写一次录像标志文件与摄像头 DataValue，避免被重启清理。
+    """Write the recording flag files and camera DataValues again after the service restart, so the restart does not clean them up.
 
-    - sdv（含 CAM_DV）带重试 + lv 回读校验；
-    - chown/chmod 不短路后续开关写入（|| true）；
-    - 各段都跑完，缺任一期望标记都算失败并指明缺哪一项。
+    - sdv (including CAM_DV) with retry + lv read-back verification;
+    - chown/chmod do not short-circuit later toggle writes (|| true);
+    - every segment runs; missing any expected marker counts as failure and names which one is missing.
     """
     parts, wants = _post_restart_cmd(has_mcu, has_live, webcam_full)
     if not parts:
-        return {"ok": True, "msg": "无需刷新摄像头标志", "steps": []}
+        return {"ok": True, "msg": "no camera flag refresh needed", "steps": []}
     cmd = "; ".join(parts + ["echo POST_OK"])
     ok, out, err = mcu_mod.ssh_ok(cmd, timeout=150)
     text = out or ""
@@ -131,20 +131,20 @@ def _restore_post_restart(has_mcu, has_live, webcam_full):
     good = bool(ok and "POST_OK" in text and not missing)
     detail = _tail(out, err)
     if missing:
-        detail = ("未通过：%s；" % "、".join(missing) + detail)[-200:]
-    steps = [{"step": "刷新摄像头标志/开关（含重试与回读）", "ok": good, "detail": detail}]
+        detail = ("failed: %s; " % ", ".join(missing) + detail)[-200:]
+    steps = [{"step": "Refresh camera flags/toggles (with retry and read-back)", "ok": good, "detail": detail}]
     return {"ok": good,
-            "msg": "摄像头标志文件与开关已刷新（含回读校验）" if good
-                   else "刷新摄像头标志/开关失败：" + detail,
+            "msg": "camera flag files and toggles refreshed (with read-back verification)" if good
+                   else "camera flag/toggle refresh failed: " + detail,
             "steps": steps}
 
 
 def _wait_qtcar_ready(timeout=60):
-    """等 QtCar 的 X 显示真正可用且 PID 连续 2 秒稳定，再进入模型/全屏恢复。
+    """Wait until QtCar's X display is truly usable and the PID is stable for 2 consecutive seconds, then proceed to model/fullscreen restore.
 
-    - 按真实耗时（date +%s）计时，避免每次 xwininfo 变慢时 60 轮超出 ssh 超时；
-    - 缺 xwininfo 时退化为 pidof QtCar + /tmp/.X11-unix/X0 socket 检测；
-    - 兼容 BusyBox `timeout` 需要 `-t` 的写法，缺 timeout 时直接 xwininfo。
+    - time by real elapsed time (date +%s), so 60 rounds do not exceed the ssh timeout when each xwininfo slows down;
+    - without xwininfo, degrade to pidof QtCar + /tmp/.X11-unix/X0 socket detection;
+    - support BusyBox `timeout` needing `-t`; without timeout, run xwininfo directly.
     """
     cmd = r'''
 end=$(( $(date +%%s) + %d ))
@@ -185,30 +185,30 @@ def restore():
     st = trs_state.get()
     steps = []
     if not st:
-        return {"ok": False, "msg": "没有已安装记录（/home/tesla/.trs_state.json 不存在）", "steps": steps}
+        return {"ok": False, "msg": "no installed record (/home/tesla/.trs_state.json does not exist)", "steps": steps}
     if not mcu_mod.tunnel_up():
-        return {"ok": False, "msg": "SSH 隧道未连通（先做 U 盘 Root + 启动服务）"}
+        return {"ok": False, "msg": "SSH tunnel not connected (first do USB Root + start the service)"}
 
     groups = st.get("groups") or []
     has_mcu = bool(st.get("mcu"))
     has_live = bool(st.get("live"))
     has_noelon = ("noelon" in groups) or bool(st.get("noelon"))
 
-    # 清理旧路径 /var/car-menu（老版本副本 + 旧挂载源），释放 /var 空间并避免挂载错位
+    # Clean up the old path /var/car-menu (old-version copies + old mount sources), freeing /var space and avoiding mount misalignment
     try:
         lg = mcu_mod.legacy_cleanup()
     except Exception as e:  # noqa: BLE001
         lg = {"ok": False, "mounts": [], "removed": False, "detail": str(e)}
     if lg.get("mounts") or lg.get("removed") or not lg.get("ok"):
-        steps.append({"step": "清理旧路径 /var/car-menu", "ok": bool(lg.get("ok")),
+        steps.append({"step": "Clean up old path /var/car-menu", "ok": bool(lg.get("ok")),
                       "detail": (lg.get("detail") or "")[:200]})
 
     warnings = []
     if has_noelon and (has_mcu or has_live):
-        warn = ("冲突提示：状态同时记录了 noelon（会禁用 hermes-livestream）与 "
-                "哨兵回放/实时哨兵，实时画面可能被 noelon 桩脚本挡住，建议二选一。")
+        warn = ("Conflict warning: state records both noelon (which disables hermes-livestream) and "
+                "sentry replay/live sentry; the live view may be blocked by the noelon stub script, so pick one of the two.")
         warnings.append(warn)
-        steps.append({"step": "冲突检查（noelon 与实时哨兵）", "ok": True, "detail": warn})
+        steps.append({"step": "Conflict check (noelon vs live sentry)", "ok": True, "detail": warn})
 
     results = []
     modules = []
@@ -221,17 +221,17 @@ def restore():
             r = {"ok": False, "msg": str(e)}
         ok = bool(r.get("ok"))
         d = r.get("msg") or ""
-        # 构建下整组安全跳过（例如 fsd-cn 的 summon 全部条目未适配）不算恢复失败
+        # A whole group safely skipped on this build (e.g. all fsd-cn summon entries unadapted) does not count as a restore failure
         if not ok and r.get("all_skipped"):
-            steps.append({"step": name, "ok": True, "detail": ("本构建安全跳过：" + d)[:200]})
-            warnings.append("%s 在当前构建安全跳过（未写入）" % name)
+            steps.append({"step": name, "ok": True, "detail": ("safely skipped on this build: " + d)[:200]})
+            warnings.append("%s safely skipped on the current build (not written)" % name)
             results.append(r)
             return r
         if r.get("skipped"):
             subs = car_patch._skipped_summary(r["skipped"])
-            warnings.append("%s 安全跳过 %d 项：%s" % (name, len(r["skipped"]), subs))
+            warnings.append("%s safely skipped %d items: %s" % (name, len(r["skipped"]), subs))
         modules.append(name)
-        # 按实际写入/挂载的模块动态收集受影响服务（未挂载/未停服的不触发重启）
+        # Dynamically collect affected services from modules actually written/mounted (unmounted/not-stopped ones do not trigger a restart)
         for s in (r.get("services") or []):
             if s:
                 need_services.add(s)
@@ -239,50 +239,50 @@ def restore():
         results.append(r)
         return r
 
-    # 1) B 区库补丁组（批处理：先只写/挂载，不重启，整轮统一重启一次）
-    #    顺序：先非微软 / 先 summon —— PR40 之后 drivemodes（写 FEATURE_autoshiftDREnabled）
-    #    和 EAP 都要求 summon 的「配置变化不自动重启」已挂载；trs_state 记录顺序可能把
-    #    drivemodes 排在 summon 前面，照单重放会被预检拦下，所以固定把 summon 提前。
+    # 1) Zone B library patch groups (batch: first only write/mount, no restart; one joint restart for the whole round)
+    #    Order: non-Microsoft first / summon first -- after PR40, drivemodes (writes FEATURE_autoshiftDREnabled)
+    #    and EAP both require summon's "no auto-restart on config change" to be mounted; the trs_state record order may put
+    #    drivemodes before summon, and replaying as recorded would be blocked by the precheck, so summon is always moved first.
     _order = sorted([g for g in groups if g != "noelon" and g in car_patch.KINDS],
                     key=lambda g: (0 if g == "summon" else 1, groups.index(g)))
     for gid in _order:
-        run_step("B区 " + (_title(gid)), (lambda g=gid: car_patch.apply_lib(g, restart=False)))
-    # 2) A 区（defer_restart 让 sdv / CAM_DV 等延后到统一重启后再写，避免服务未起误报）
+        run_step("Zone B " + (_title(gid)), (lambda g=gid: car_patch.apply_lib(g, restart=False)))
+    # 2) Zone A (defer_restart delays sdv / CAM_DV etc. until after the joint restart, avoiding false alarms while services are down)
     if has_mcu:
-        # mcu_mod.apply() 第 9 步已经调 apply_live()，live 不用再单独跑一遍
-        run_step("A区 哨兵回放",
+        # mcu_mod.apply() step 9 already calls apply_live(), so live does not need a separate run
+        run_step("Zone A sentry replay",
                  lambda: mcu_mod.apply(do_restart=False, defer_restart=True))
     elif has_live:
-        run_step("A区 实时哨兵", lambda: _live(do_restart=False, defer_restart=True))
+        run_step("Zone A live sentry", lambda: _live(do_restart=False, defer_restart=True))
     if st.get("webcam_full"):
-        run_step("摄像头能力全放开",
+        run_step("Full camera capability unlock",
                  lambda: mcu_mod.apply_webcam_full(do_restart=False, defer_restart=True))
     if st.get("noflash") and not has_mcu:
-        # A 区 apply() 共享副本被重置时会自己补回不闪灯字节（第 4b 步），所以 mcu 在就不用单跑；
-        # 单开「能力全放开」/ 只单开不闪灯时，共享副本是新建的，得单独打一次。
-        run_step("不闪灯",
+        # Zone A apply() re-applies the no-flash bytes itself when the shared copy is reset (step 4b), so with mcu present no standalone run is needed;
+        # when only "full capability unlock" / only no-flash is enabled alone, the shared copy is freshly created and must be patched once separately.
+        run_step("No-flash",
                  lambda: mcu_mod.apply_noflash(do_restart=False, defer_restart=True))
     if st.get("sr"):
-        run_step("C区 SR 增强", lambda: sr_enhance.apply(side=int(st["sr"])))
-    # 3) 统一重启一次：只重启本轮确实有模块写入/挂载的服务
+        run_step("Zone C SR enhancement", lambda: sr_enhance.apply(side=int(st["sr"])))
+    # 3) One joint restart: only restart services with modules actually written/mounted this round
     if need_services:
-        run_step("统一重启 QtCar 服务", lambda: _restart_services_once(need_services))
-    # 4) 服务重启后再写一次录像标志与摄像头开关（延后的 sdv / CAM_DV）
+        run_step("Restart QtCar services together", lambda: _restart_services_once(need_services))
+    # 4) After the service restart, write recording flags and camera toggles again (deferred sdv / CAM_DV)
     post_needed = has_mcu or has_live or bool(st.get("webcam_full"))
     if post_needed:
-        run_step("刷新摄像头标志/开关",
+        run_step("Refresh camera flags/toggles",
                  lambda: _restore_post_restart(has_mcu, has_live, bool(st.get("webcam_full"))))
     if st.get("eap"):
-        run_step("EAP 无模块", lambda: eap_mod.apply())
-    # 5) noelon 必须在 A 区（mcu/live）之后：apply_live 首次会把
-    #    /etc/sv/hermes-livestream/run 备份到 /tmp/hl_run.orig，noelon 先挂 sleep 桩
-    #    会被当成原版备份，导致 A 区 RunSandbox 校验失败。
+        run_step("EAP without module", lambda: eap_mod.apply())
+    # 5) noelon must come after Zone A (mcu/live): apply_live first backs up
+    #    /etc/sv/hermes-livestream/run to /tmp/hl_run.orig; if noelon mounts the sleep stub first,
+    #    it would be taken as the stock backup and Zone A RunSandbox verification would fail.
     if has_noelon:
-        run_step("B区 禁用后台服务", lambda: car_patch.apply_noelon())
+        run_step("Zone B disable background services", lambda: car_patch.apply_noelon())
 
     bad = [s["step"] for s in steps if not s["ok"]]
-    msg = ("已恢复 %d 个模块" % len(modules) if not bad
-           else "有 %d 个模块失败：%s" % (len(bad), ", ".join(bad)))
+    msg = ("restored %d modules" % len(modules) if not bad
+           else "%d modules failed: %s" % (len(bad), ", ".join(bad)))
     if warnings:
         msg += "；" + " ".join(warnings)
     return {"ok": not bad, "steps": steps, "msg": msg,
@@ -291,7 +291,7 @@ def restore():
 
 def _live(do_restart=True, defer_restart=False):
     st, ok = mcu_mod.apply_live(do_restart=do_restart, defer_restart=defer_restart)
-    return {"ok": ok, "steps": st, "msg": "实时哨兵已恢复" if ok else "实时哨兵恢复失败",
+    return {"ok": ok, "steps": st, "msg": "live sentry restored" if ok else "live sentry restore failed",
             "services": [mcu_mod.HERMES_SVC] if ok else []}
 
 
@@ -309,7 +309,7 @@ def main():
     elif a.restore:
         emit(restore())
     else:
-        emit({"ok": False, "msg": "需要 --status / --restore 之一"})
+        emit({"ok": False, "msg": "one of --status / --restore is required"})
 
 
 if __name__ == "__main__":

@@ -37,7 +37,7 @@ def _sym_lay():
 
 
 class _FakeLibDevice:
-    """离线模拟 /var/car-menu/lib*.patch 及其字节（供 apply/revert 回滚测试）。"""
+    """Offline simulation of /var/car-menu/lib*.patch and its bytes (for apply/revert rollback tests)."""
 
     def __init__(self, applied=(), profile="fsd-cn"):
         self.profile = profile
@@ -99,24 +99,24 @@ class TestPhase1Noelon(unittest.TestCase):
         ok_odin = {"ICE_INFO_EXECUTE-SCRIPT.py": ("1", "0"),
                    "ICE_INFO_SV-COMMAND.py": ("1", "0"),
                    "CID_EXEC.py": ("1", "0")}
-        # fsd-cn: 16/16 存在目标都桩化 + odin 完成 → on
+        # fsd-cn: all 16/16 existing targets stubbed + odin done -> on
         d = {"n_stub": "16", "n_target": "16", "no": ok_odin}
         st = car_patch._state_noelon(d)
         self.assertEqual(st["state"], "on")
         self.assertEqual(st["svc_total"], 16)
         self.assertEqual(st["patches"], 16 + len(car_patch.ODIN_FILES))
-        # 原版 17/17
+        # stock build 17/17
         st17 = car_patch._state_noelon({"n_stub": "17", "n_target": "17", "no": ok_odin})
         self.assertEqual(st17["state"], "on")
-        # 16/17 仍为 partial，不误判完成
+        # 16/17 is still partial, not mistaken for complete
         st_bad = car_patch._state_noelon({"n_stub": "16", "n_target": "17", "no": ok_odin})
         self.assertEqual(st_bad["state"], "partial")
-        # 全未桩且 odin 未改 → off
+        # none stubbed and odin unchanged -> off
         st_off = car_patch._state_noelon({
             "n_stub": "0", "n_target": "16",
             "no": {k: ("0", "0") for k in ok_odin}})
         self.assertEqual(st_off["state"], "off")
-        # 目标数为 0 不能算完成
+        # a target count of 0 does not count as complete
         st_zero = car_patch._state_noelon({"n_stub": "0", "n_target": "0", "no": ok_odin})
         self.assertNotEqual(st_zero["state"], "on")
 
@@ -162,7 +162,7 @@ class TestPhase1Noelon(unittest.TestCase):
         self.assertTrue(res["ok"], res)
         self.assertTrue(res["steps"][0]["ok"])
         self.assertIn("16/16", res["steps"][0]["detail"])
-        self.assertIn("16 个后台服务", res["msg"])
+        self.assertIn("16 background services", res["msg"])
         self.assertIn("__NE__", "\n".join(cmds))
 
         def fake_fail(cmd, timeout=90):
@@ -187,7 +187,7 @@ class TestPhase1SymsAndReloc(unittest.TestCase):
         self.assertEqual([g["id"] for g in tesla_groups.GROUPS],
                          ["vent", "theater", "drivemodes", "drivemodes30012", "theater30012",
                           "summon30012", "otahide", "summon", "fsd"])
-        # 原 extras 仅剩的两处 fsd-cn 独有站点并入 vent / drivemodes，且不污染原版构建
+        # The two remaining fsd-cn-only sites from the old extras are merged into vent / drivemodes, without polluting the stock build
         vent = car_patch._eff_patches("vent", "fsd-cn")
         cv = [p for p in vent if p["var"] == "CV"
               and p.get("sym") == "_ZN12VehicleUtils19supportsVentShutoffEv"][0]
@@ -198,7 +198,7 @@ class TestPhase1SymsAndReloc(unittest.TestCase):
                and p.get("sym") == "_ZN12VehicleUtils23isStopsLocationApprovedEv"][0]
         self.assertEqual((gui["off"], gui["old"], gui["new"]),
                          (57940704, "488d6424f8", "b001c39090"))
-        # 原版构建不包含这两处 fsd-cn 补充，也不产生跳过噪音
+        # The stock build contains neither of these two fsd-cn additions and produces no skip noise
         self.assertFalse(any(p["var"] == "CV"
                              for p in car_patch._eff_patches("vent", "default")))
         self.assertFalse(any(p["var"] == "CG" and p.get("sym") ==
@@ -268,7 +268,7 @@ class TestPhase1SymsAndReloc(unittest.TestCase):
                                   return_value=({"off": 222, "old": "cc" * 4, "size": 50}, None)):
             n2, notes2 = car_patch._ensure_layout("fakegrp", ["CG"], force=True)
         self.assertEqual(n2, 0)
-        self.assertTrue(any("入口字节不够长" in x for x in notes2), notes2)
+        self.assertTrue(any("entry bytes are not long enough" in x for x in notes2), notes2)
 
     def test_patch_sym_entries_missing_symbol_is_loud_failure(self):
         r_ok = {"off": 16, "old": "4157415641", "size": 80, "vaddr": 0x20, "sym": "_Zfoo"}
@@ -283,7 +283,7 @@ class TestPhase1SymsAndReloc(unittest.TestCase):
         targets = [("foo", "_Zfoo"), ("bar", "_Zbar")]
         with mock.patch.object(mcu_mod, "_elf_layout", return_value={"segs": [], "secs": {}}), \
                 mock.patch.object(mcu_mod, "_sym_off",
-                                  side_effect=[(r_ok, None), (None, "在 .dynstr 里找不到符号名 _Zbar")]), \
+                                  side_effect=[(r_ok, None), (None, "symbol name _Zbar not found in .dynstr")]), \
                 mock.patch.object(mcu_mod, "ssh_ok", side_effect=fake_ssh_ok):
             pr, err = mcu_mod._patch_sym_entries("/fake", targets)
         self.assertIsNone(err)
@@ -291,7 +291,7 @@ class TestPhase1SymsAndReloc(unittest.TestCase):
         self.assertEqual(len(pr["missing"]), 1)
         self.assertEqual(pr["missing"][0]["name"], "bar")
         self.assertTrue(any(s["name"] == "bar" and s["status"].startswith("miss") for s in pr["skipped"]))
-        # 有符号缺失时一处都不写（不能把半成品挂到车机）
+        # If any symbol is missing, write nothing at all (never mount a half-finished build on the car)
         self.assertEqual(pr["written"], [])
         self.assertFalse(any("dd of=" in c for c in cmds))
 
@@ -301,12 +301,12 @@ class TestPhase1SymsAndReloc(unittest.TestCase):
                 mock.patch.object(mcu_mod, "_sym_off", return_value=(r_short, None)):
             r = mcu_mod._gui_locate()
         self.assertFalse(r["ok"])
-        self.assertIn("不足 6 字节", r["msg"])
+        self.assertIn("less than 6 bytes", r["msg"])
         with mock.patch.object(mcu_mod, "_elf_layout", return_value={"segs": [], "secs": {}}), \
                 mock.patch.object(mcu_mod, "_sym_off", return_value=(r_short, None)):
             patches, err = mcu_mod._locate_qcs_patches()
         self.assertIsNone(patches)
-        self.assertIn("不足 6 字节", err)
+        self.assertIn("less than 6 bytes", err)
 
     def test_apply_webcam_full_missing_symbol_aborts_without_mount(self):
         cmds = []
@@ -341,10 +341,10 @@ class TestPhase1SymsAndReloc(unittest.TestCase):
                 mock.patch.object(mcu_mod, "note_state"):
             res = mcu_mod.apply_webcam_full(do_restart=True)
         self.assertFalse(res["ok"])
-        # 第一个文件失败后立即中止，不再调用后续库也零挂载
+        # Abort immediately after the first file fails; do not touch later libraries and mount nothing
         self.assertEqual(mp.call_count, 1)
         self.assertFalse(any("mount --bind" in c for c in cmds))
-        # 合并后先做 OTA 副本校验（只读探针会带路径），但绝不写/挂 GUI、VAPI 副本
+        # After merging, first verify the OTA copies (the read-only probe carries paths), but never write/mount the GUI or VAPI copies
         self.assertFalse(any((mcu_mod.GUI_COPY in c or mcu_mod.VAPI_COPY in c)
                              and ("chmod" in c or "cp -f" in c or "mount --bind" in c)
                              for c in cmds))
@@ -352,7 +352,7 @@ class TestPhase1SymsAndReloc(unittest.TestCase):
                              for c in cmds))
         self.assertFalse(any("remote_photobooth_enabled" in c for c in cmds))
         self.assertFalse(any("FEATURE_CamViewerServiceEnabled" in c for c in cmds))
-        # 停过的 qtcar-carserver 必须拉回来
+        # A stopped qtcar-carserver must be brought back
         self.assertTrue(any("sv start qtcar-carserver" in c for c in cmds))
 
     def test_apply_webcam_full_stops_after_second_file_failure(self):
@@ -391,7 +391,7 @@ class TestPhase1SymsAndReloc(unittest.TestCase):
             res = mcu_mod.apply_webcam_full(do_restart=True)
         self.assertFalse(res["ok"])
         self.assertEqual(mp.call_count, 2)
-        # 第 1 个文件（QtCarServer）已正常挂载；第 2 个文件失败后不再碰 VAPI
+        # File 1 (QtCarServer) mounted normally; after file 2 fails, VAPI is not touched again
         self.assertTrue(any("mount --bind" in c and mcu_mod.PATCHED in c for c in cmds))
         self.assertFalse(any(mcu_mod.VAPI_COPY in c and ("chmod" in c or "cp -f" in c
                                                           or "mount --bind" in c) for c in cmds))
@@ -423,7 +423,7 @@ class TestPhase1LocateAndConfig(unittest.TestCase):
             self.assertTrue(r["ok"], r)
             self.assertEqual(r["source"], "builtin")
             self.assertEqual(r["sha256"], sha)
-            self.assertIn("内置偏移", r["note"])
+            self.assertIn("built-in offset", r["note"])
         finally:
             os.unlink(path)
 
@@ -433,8 +433,8 @@ class TestPhase1LocateAndConfig(unittest.TestCase):
                                    side_effect=ImportError("No module named 'elftools'")):
                 r2 = qtcarserver.locate(path2)
             self.assertFalse(r2["ok"])
-            self.assertIn("缺少 capstone/pyelftools", r2["msg"])
-            self.assertIn("不能套用", r2["msg"])
+            self.assertIn("missing capstone/pyelftools", r2["msg"])
+            self.assertIn("cannot be applied", r2["msg"])
             self.assertIn("fsd-cn", r2["msg"])
             self.assertEqual(r2["sha256"], sha2)
         finally:
@@ -461,7 +461,7 @@ class TestPhase1LocateAndConfig(unittest.TestCase):
         self.assertTrue(it["K_MISSING"]["live_missing"])
         self.assertEqual(it["K_MISSING"]["source"], "default")
         self.assertEqual(it["K_MISSING"]["current"], "true")
-        # 保持旧字段向后兼容
+        # Keep the old fields for backward compatibility
         for k in ("key", "kind", "module", "desc", "default", "current",
                   "initial", "changed", "editable"):
             self.assertIn(k, it["K_MISSING"])
@@ -472,8 +472,8 @@ class TestPhase1LocateAndConfig(unittest.TestCase):
                 car_config.export_csv(out)
             with open(out, encoding="utf-8-sig") as f:
                 txt = f.read()
-            self.assertIn("车机是否有此键", txt)
-            self.assertIn("本构建无此键", txt)
+            self.assertIn("Key present on car", txt)
+            self.assertIn("Key not in this build", txt)
 
     def test_car_config_dump_offline_does_not_mark_missing(self):
         catalog = [{"key": "K1", "kind": "Bool", "module": "M", "desc": "d", "default": "false"}]
@@ -509,7 +509,7 @@ class TestPhase1LocateAndConfig(unittest.TestCase):
                 car_config.export_csv(out)
             with open(out, encoding="utf-8-sig") as f:
                 lines = f.read().splitlines()
-        self.assertTrue(lines[0].endswith("车机是否有此键"))
+        self.assertTrue(lines[0].endswith("Key present on car"))
         self.assertTrue(lines[1].endswith(",-"), lines[1])
 
 
@@ -527,9 +527,9 @@ class TestPhase2DataAndProfiles(unittest.TestCase):
         self.assertEqual(car_patch.detect_profile({"CG": 87861240}), "default")
         self.assertEqual(car_patch.detect_profile({}), "default")
         self.assertEqual(car_patch.detect_profile({"CG": "79864856", "CV": "1"}), "default")
-        # AP 限速双构建表
+        # AP speed-limit table for both builds
         g = tesla_groups.BY_ID["drivemodes"]
-        ap = [p for p in g["patches"] if p["sub"] == "AP 速度限制（2 处）"]
+        ap = [p for p in g["patches"] if p["sub"] == "AP speed limit (2 sites)"]
         self.assertEqual([p["off"] for p in ap], [7900101, 7932238])
         e_f = [car_patch._entry_for_build(p, "fsd-cn")[0] for p in ap]
         e_d = [car_patch._entry_for_build(p, "default")[0] for p in ap]
@@ -537,7 +537,7 @@ class TestPhase2DataAndProfiles(unittest.TestCase):
                          [(7531762, "83e07f", "83c880"), (7537822, "83e001", "31c090")])
         self.assertEqual([(x["off"], x["old"], x["new"]) for x in e_d],
                          [(7900101, "83e07f", "83c880"), (7932238, "83e001", "31c090")])
-        # 跳过条目
+        # Skipped entries
         intro = [p for p in tesla_groups.BY_ID["vent"]["patches"]
                  if "supportsVehicleIntro" in p["sub"]][0]
         self.assertIsNone(car_patch._entry_for_build(intro, "fsd-cn")[0])
@@ -548,7 +548,7 @@ class TestPhase2DataAndProfiles(unittest.TestCase):
         self.assertIsNotNone(car_patch._entry_for_build(uss2, "default")[0])
 
     def test_fsd_group_base_offsets_restored_and_fsd_cn_in_per_build(self):
-        # B2 回归：fsd 组基础 off/old 必须是原版（上游 f41d777）值，fsd-cn 放 per_build
+        # B2 regression: the fsd group's base off/old must be the stock (upstream f41d777) values, with fsd-cn in per_build
         default_exp = [(63995552, "4157415641"), (7693984, "4157415641"),
                        (63981584, "4155415455"), (7680016, "4155415455"),
                        (63857824, "4154555348"), (7556256, "4154555348"),
@@ -598,7 +598,7 @@ class TestPhase2DataAndProfiles(unittest.TestCase):
             self.assertEqual(len(sk), nskip, gid)
             for x in sk:
                 self.assertTrue(x["reason"])
-        # fsd-cn 关键站点
+        # Key fsd-cn sites
         dm = {(p["var"], p["off"]): p for p in car_patch._eff_patches("drivemodes", "fsd-cn")}
         self.assertIn(("CV", 7531762), dm)
         self.assertEqual(dm[("CV", 7531762)]["old"], "83e07f")
@@ -609,7 +609,7 @@ class TestPhase2DataAndProfiles(unittest.TestCase):
         self.assertEqual(dm[("CV", 9494911)]["new"], "909090909090")
         self.assertIn(("CV", 7212768), dm)
         self.assertEqual(dm[("CV", 7212768)]["sym"], "_ZN12VehicleUtils19isSmartShiftAllowedEv")
-        # 原版构建保持原有条目数且不跳过
+        # The stock build keeps its original entry count and skips nothing
         for gid in ("vent", "theater", "drivemodes", "otahide", "summon", "fsd"):
             g = tesla_groups.BY_ID[gid]
             self.assertEqual(len(car_patch._eff_patches(gid, "default")),
@@ -621,7 +621,7 @@ class TestPhase2DataAndProfiles(unittest.TestCase):
             return {(p["var"], int(p["off"])): p
                     for p in car_patch._eff_patches(gid, "fsd-cn")}
 
-        # 智能召唤：SSE 两处 10000.0f + Utils quit 调用点
+        # Smart Summon: two SSE 10000.0f sites + the Utils quit call site
         sm = emap("summon")
         self.assertEqual(
             (sm[("CG", 44353809)]["old"], sm[("CG", 44353809)]["new"]),
@@ -636,7 +636,7 @@ class TestPhase2DataAndProfiles(unittest.TestCase):
         for k in (("CG", 44353809), ("CG", 44353840), ("CU", 4675737)):
             self.assertEqual(len(sm[k]["old"]), len(sm[k]["new"]), k)
 
-        # 剧场 Boombox 9 处
+        # Theater Boombox, 9 sites
         th = emap("theater")
         exp_th = {
             ("CG", 45055970): ("e8898861ff", "b801000000"),
@@ -653,7 +653,7 @@ class TestPhase2DataAndProfiles(unittest.TestCase):
             self.assertIn(k, th)
             self.assertEqual((th[k]["old"], th[k]["new"]), (old, new), k)
 
-        # 加速模式 4 处 + TLSSC 国家批准（显式比较函数恒 true）+ USS site1 原厂字节修正
+        # Acceleration mode, 4 sites + TLSSC country approval (explicit compare function always true) + USS site1 stock-byte fix
         dm = emap("drivemodes")
         exp_acc = {
             ("CG", 60524606): ("0f85bc000000", "909090909090"),
@@ -669,7 +669,7 @@ class TestPhase2DataAndProfiles(unittest.TestCase):
         self.assertEqual(dm[("CG", 57850768)]["sym"],
                          "_ZN12VehicleUtils26isStopsApprovedCountryCodeEv")
         self.assertEqual(dm[("CV", 9494911)]["old"], "0f85db000000")
-        # 仍跳过条目的证据保留
+        # Evidence for still-skipped entries is retained
         uss_sk = [x for x in car_patch._skipped_entries("drivemodes", "fsd-cn")
                   if "USS" in x["sub"]]
         self.assertEqual(len(uss_sk), 1)
@@ -711,7 +711,7 @@ class TestPhase2DataAndProfiles(unittest.TestCase):
                                          (prof, ga, gb, pa, pb))
 
     def test_entry_conflict_detection_for_unequal_length_targets(self):
-        # B1 回归：同符号 4B/5B/6B/14B 不同目标不能被当作共用，且必须识别为冲突/毒化
+        # B1 regression: different targets for the same symbol at 4B/5B/6B/14B must not be treated as shared, and must be detected as conflict/poisoning
         a = {"var": "CG", "off": 100, "old": "4883ec08", "sym": "_Zfoo",
              "new": "b001c390"}
         b = {"var": "CG", "off": 100, "old": "488d6424f8", "sym": "_Zfoo",
@@ -727,7 +727,7 @@ class TestPhase2DataAndProfiles(unittest.TestCase):
         self.assertTrue(car_patch._bytes_match_target("b801000000", "b801000000c3"))
         self.assertTrue(car_patch._bytes_match_target("b001c390909090",
                                                       "b001c39090909090909090909090"))
-        # 同站点同目标仍视为共用
+        # Same site and same target still counts as shared
         a2 = dict(a, new="b001c39090", old="488d6424f8")
         self.assertTrue(car_patch._entry_shared(b, a2))
 
@@ -741,7 +741,7 @@ class TestPhase2DataAndProfiles(unittest.TestCase):
                 mock.patch.object(car_patch, "KINDS",
                                   {"a": "lib", "b": "lib", "c": "lib"}), \
                 mock.patch.object(car_patch, "_layout", return_value={}):
-            # 自身目标前缀 / 其它组冲突目标的完整字节或前缀都算毒化
+            # Its own target prefix, or the full bytes/prefix of another group's conflicting target, all count as poisoning
             self.assertTrue(car_patch._hit_poisoned(b, {"old": "b001c390"}, gid="b"))
             self.assertTrue(car_patch._hit_poisoned(b, {"old": "b801000000"}, gid="b"))
             self.assertTrue(car_patch._hit_poisoned(b, {"old": "b801000000c3"}, gid="b"))
@@ -784,11 +784,11 @@ class TestPhase2DataAndProfiles(unittest.TestCase):
                 mock.patch.object(car_patch, "_note_group"):
             res = car_patch.apply_lib("theater")
         self.assertFalse(res["ok"], res)
-        self.assertIn("冲突", res["msg"])
+        self.assertIn("conflict", res["msg"])
         self.assertFalse(any("dd of=" in c for c in cmds), cmds)
 
     def test_known_old_recovery_for_conflicting_same_symbol_entries(self):
-        # 同符号不同目标长度时仍能从另一组已知条目找回原厂 old，防止缓存毒化
+        # With different target lengths for the same symbol, the stock old can still be recovered from another group's known entry, preventing cache poisoning
         a = {"var": "CG", "off": 100, "old": "488d6424f8", "sym": "_Zfoo",
              "new": "b001c390"}
         b = {"var": "CG", "off": 100, "old": "488d6424f8", "sym": "_Zfoo",
@@ -822,7 +822,7 @@ class TestPhase2DataAndProfiles(unittest.TestCase):
                     within_off[koff] = p
                     if p.get("sym"):
                         ksym = (p["var"], p["sym"])
-                        # 同组内不允许同 (var, sym) 出现两处不同偏移（B1）
+                        # Within a group, the same (var, sym) must not appear at two different offsets (B1)
                         self.assertNotIn(ksym, within_sym, (prof, gid, p, within_sym.get(ksym)))
                         within_sym[ksym] = p
                         prev = sym_positions.get(ksym)
@@ -830,8 +830,8 @@ class TestPhase2DataAndProfiles(unittest.TestCase):
                         if prev is None:
                             sym_positions[ksym] = cur
                         elif prof == "fsd-cn":
-                            # fsd-cn 下跨组同 (var, sym) 必须落在同一偏移且字节一致
-                            # （原版构建的 extras/media 为 fsd-cn 布局条目，靠符号重定位适配，不在此列）
+                            # Under fsd-cn, the same (var, sym) across groups must land at the same offset with identical bytes
+                            # (the stock build's extras/media are fsd-cn-layout entries adapted by symbol relocation, excluded here)
                             self.assertEqual(cur, prev, (prof, gid, ksym, p))
 
     def test_theater_base_bytes_preserved_and_fsd_cn_five_bytes(self):
@@ -892,8 +892,8 @@ class TestPhase2DataAndProfiles(unittest.TestCase):
             d, err = car_patch._probe(["otahide"])
         self.assertEqual(err, "")
         self.assertEqual(len(calls), 2)
-        self.assertIn("40052272", calls[0])   # 第一次按旧 default profile 生成的默认偏移
-        self.assertIn("37540960", calls[1])   # 识别到 fsd-cn 后按符号表偏移重探
+        self.assertIn("40052272", calls[0])   # first probe uses the default offset generated from the old default profile
+        self.assertIn("37540960", calls[1])   # after detecting fsd-cn, re-probe using the symbol-table offset
         self.assertEqual(car_patch._PROFILE, "fsd-cn")
         self.assertEqual(d["bt"]["otahide_0"], eff_f[0]["old"])
 
@@ -924,7 +924,7 @@ class TestPhase2DataAndProfiles(unittest.TestCase):
         self.assertEqual(g["patches"], 3)
         self.assertEqual(g["total_patches"], 3)
         self.assertIsNone(g.get("skipped"))
-        # 无副本时也命中原厂库尺寸（回退 stat 原路径）
+        # With no copy, still match the stock library size (fall back to stat on the original path)
         self.assertTrue(any(car_patch.FILES["CG"]["path"] in c for c in cmds))
 
     def test_apply_lib_all_skipped_returns_before_copy_and_xpin(self):
@@ -999,7 +999,7 @@ class TestPhase2DataAndProfiles(unittest.TestCase):
                 res = car_patch.apply_lib(gid)
             self.assertTrue(me.called, gid)
             self.assertFalse(res["ok"], gid)
-            self.assertTrue(any("按 .dynsym 重定位" in s["step"] for s in res["steps"]), (gid, res))
+            self.assertTrue(any("relocated via .dynsym" in s["step"] for s in res["steps"]), (gid, res))
 
     @staticmethod
     def _refresh_to(profile):
@@ -1129,15 +1129,15 @@ class TestPhase2DataAndProfiles(unittest.TestCase):
         self._assert_group_pair_matrix("fsd-cn")
 
     def test_all_group_pairs_apply_revert_default_build(self):
-        # B1 回归：原版（非 fsd-cn）构建全组两两组合 apply/revert，不能被异长冲突破坏
+        # B1 regression: on the stock (non-fsd-cn) build, apply/revert every pair of groups; differing lengths must not break this via conflicts
         self._assert_group_pair_matrix("default")
 
     def test_skipped_summary_dedups_repeated_subs(self):
         items = [{"sub": "Boombox", "reason": "r"}, {"sub": "Boombox", "reason": "r"},
                  {"sub": "Other", "reason": "s"}]
         self.assertEqual(car_patch._skipped_summary(items, with_reason=True, limit=300),
-                         "Boombox ×2（r）；Other（s）")
-        self.assertEqual(car_patch._skipped_summary(items), "Boombox ×2；Other")
+                         "Boombox ×2(r); Other(s)")
+        self.assertEqual(car_patch._skipped_summary(items), "Boombox ×2; Other")
         st = car_patch._skipped_entries("vent", "fsd-cn")
         self.assertEqual(len(st), 1)
         summary = car_patch._skipped_summary(st)
@@ -1147,22 +1147,22 @@ class TestPhase2DataAndProfiles(unittest.TestCase):
         with open(os.path.join(MAC_DIR, "app", "RootSSH", "main.swift"), encoding="utf-8") as f:
             sw = f.read()
         self.assertIn('junc_supported', sw)
-        self.assertIn("本构建跳过", sw)
-        self.assertIn("本构建无此键", sw)
-        self.assertIn("六组共用", sw)
+        self.assertIn("skipped in this build", sw)
+        self.assertIn("Key not in this build", sw)
+        self.assertIn("shared by six groups", sw)
         self.assertIn('.disabled(!(srFlags["junc_supported"] as? Bool ?? true))', sw)
-        self.assertNotIn("当前构建（fsd-cn）不支持路口鸟瞰", sw)
+        self.assertNotIn("current build (fsd-cn) does not support junction view", sw)
         self.assertIn('g["skipped"]', sw)
         self.assertIn("×\\(n)", sw)
         with open(os.path.join(ROOT, "win", "PageMcu.cs"), encoding="utf-8") as f:
             cs = f.read()
         self.assertIn("junc_supported", cs)
-        self.assertIn("路口鸟瞰（本构建跳过）", cs)
-        self.assertIn("六组共用", cs)
+        self.assertIn("Junction view (skipped in this build)", cs)
+        self.assertIn("shared by six groups", cs)
         self.assertIn('TryGetValue("junc_supported", out var js) || js', cs)
-        self.assertNotIn("当前构建（fsd-cn）不支持路口鸟瞰", cs)
-        self.assertNotIn("八组", cs)
-        self.assertNotIn("八组", sw)
+        self.assertNotIn("current build (fsd-cn) does not support junction view", cs)
+        self.assertNotIn("eight groups", cs)
+        self.assertNotIn("eight groups", sw)
         self.assertIn("PreferredHeight", cs)
         self.assertIn('TryGetProperty("skipped"', cs)
         self.assertIn('s + " ×"', cs)
@@ -1172,11 +1172,11 @@ class TestPhase2DataAndProfiles(unittest.TestCase):
         with open(os.path.join(ROOT, "win", "PageConfig.cs"), encoding="utf-8") as f:
             pc = f.read()
         self.assertIn("live_missing", pc)
-        self.assertIn("本构建无此键", pc)
-        self.assertIn("车机是否有此键", pc)
+        self.assertIn("Key not in this build", pc)
+        self.assertIn("Key present on car", pc)
         self.assertIn("offlineMode", pc)
-        self.assertIn('(offlineMode ? "-" : "是")', pc)
-        # 除 car_config 平台差异外共享 Python 文件逐字节一致
+        self.assertIn('(offlineMode ? "-" : "Yes")', pc)
+        # Apart from car_config platform differences, the shared Python files are byte-identical
         for fn in ("tesla_groups.py", "car_patch.py", "mcu_mod.py", "qtcarserver.py", "restore.py"):
             with open(os.path.join(MAC_DIR, fn), "rb") as f:
                 a = f.read()
@@ -1194,10 +1194,10 @@ class TestRestoreSkipped(unittest.TestCase):
             calls.append(gid)
             if gid == "summon":
                 return {"ok": False, "all_skipped": True,
-                        "msg": "本构建下本组没有可应用的补丁条目（全部安全跳过），已中止"}
-            return {"ok": True, "msg": "已启用 theater", "steps": [],
-                    "skipped": [{"sub": "重复项", "reason": "r"},
-                                {"sub": "重复项", "reason": "r"}]}
+                        "msg": "This group has no applicable patch entries on this build (all safely skipped); aborted"}
+            return {"ok": True, "msg": "theater enabled", "steps": [],
+                    "skipped": [{"sub": "duplicate entry", "reason": "r"},
+                                {"sub": "duplicate entry", "reason": "r"}]}
 
         with mock.patch.object(restore.trs_state, "get",
                                return_value={"groups": ["summon", "theater"]}), \
@@ -1206,9 +1206,9 @@ class TestRestoreSkipped(unittest.TestCase):
             res = restore.restore()
         self.assertTrue(res["ok"], res)
         self.assertEqual(calls, ["summon", "theater"])
-        self.assertTrue(any("安全跳过" in w for w in res["warnings"]))
-        self.assertTrue(any("重复项 ×2" in w for w in res["warnings"]))
-        summon_step = [s for s in res["steps"] if "禁用后台服务" in s["step"] or "召唤" in s["step"]]
+        self.assertTrue(any("safely skipped" in w for w in res["warnings"]))
+        self.assertTrue(any("duplicate entry ×2" in w for w in res["warnings"]))
+        summon_step = [s for s in res["steps"] if "disable background services" in s["step"] or "Summon" in s["step"]]
         self.assertTrue(summon_step and summon_step[0]["ok"])
 
 

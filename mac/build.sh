@@ -1,16 +1,16 @@
 #!/bin/sh
-# 构建 RootSSH.app（编译 SwiftUI + 打包脚本/依赖 + ad-hoc 签名）
+# Build RootSSH.app (compile SwiftUI + bundle scripts/dependencies + ad-hoc signing)
 set -e
 cd "$(dirname "$0")"
 APP="app/RootSSH.app"
 BIN="app/RootSSH/main.swift app/RootSSH/DiskWriter.swift"
 SCRIPTS="$APP/Contents/Resources/scripts"
 
-echo "[1/5] 编译 SwiftUI ..."
+echo "[1/5] Compiling SwiftUI ..."
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-# 目标 macOS 13.0：deployment target 不能跟着本机 SDK 走（2026 的 Xcode 26 默认
-# 产物 minos 26.0，macOS 15 直接拒绝启动）。同时出 arm64 + x86_64 做 universal。
+# Target macOS 13.0: the deployment target must not follow the local SDK (Xcode 26 in 2026 defaults to
+# output with minos 26.0, and macOS 15 refuses to launch it outright). Also build arm64 + x86_64 as universal.
 DEPLOY=13.0
 SDK="$(xcrun --show-sdk-path)"
 BIN_ARM="$(mktemp -u).arm64"
@@ -24,7 +24,7 @@ swiftc -swift-version 5 -parse-as-library -O \
 lipo -create "$BIN_ARM" "$BIN_X86" -output "$APP/Contents/MacOS/RootSSH"
 rm -f "$BIN_ARM" "$BIN_X86"
 
-echo "[2/5] 拷贝后端脚本 ..."
+echo "[2/5] Copying backend scripts ..."
 mkdir -p "$SCRIPTS"
 cp agent_server.py rev_ssh_server.py fixip.template.sh a.sh \
    usbdisk.py netinfo.py make_fixip.py make_usb.py car_config.py catalog.tsv \
@@ -33,24 +33,24 @@ cp agent_server.py rev_ssh_server.py fixip.template.sh a.sh \
    lvm_usb.py sshkey.py "$SCRIPTS/"
 cp -R lvm "$SCRIPTS/"
 
-echo "[3/5] 安装运行依赖到 _vendor ..."
+echo "[3/5] Installing runtime dependencies into _vendor ..."
 .venv/bin/pip install -q --target "$SCRIPTS/_vendor" asyncssh==2.21.1 capstone pyelftools
 find "$SCRIPTS/_vendor" -name '__pycache__' -type d -exec rm -rf {} + 2>/dev/null || true
 
-echo "[4/5] Info.plist + 图标 ..."
+echo "[4/5] Info.plist + icon ..."
 cp app/RootSSH/Info.plist "$APP/Contents/Info.plist"
 cp ../assets/mac-AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
-echo "[5/5] 签名（持久证书，保证 TCC 授权跨版本有效）..."
+echo "[5/5] Signing (persistent certificate, so the TCC grant stays valid across versions)..."
 if [ -x "$(dirname "$0")/sign.sh" ]; then
     sh "$(dirname "$0")/sign.sh" "$APP"
 else
-    echo "  ⚠️ 找不到 sign.sh，退回 ad-hoc 签名（每次重建都会让「完全磁盘访问」授权失效）"
+    echo "  ⚠️ sign.sh not found, falling back to ad-hoc signing (every rebuild invalidates the 'Full Disk Access' grant)"
     codesign --force --deep --sign - "$APP"
 fi
 codesign --verify --verbose=2 "$APP" 2>&1 | tail -2
 echo "  · designated requirement:"
 codesign -d -r- "$APP" 2>&1 | tail -1
 
-echo "[✓] 构建完成: $APP"
+echo "[✓] Build complete: $APP"
 du -sh "$APP"

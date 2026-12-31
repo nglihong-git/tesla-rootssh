@@ -15,7 +15,7 @@ if not JOB.exists():
 _LOG_LOCK = threading.Lock()
 
 def log(msg):
-    with _LOG_LOCK:  # ThreadingHTTPServer：多线程并发写同一文件，必须串行
+    with _LOG_LOCK:  # ThreadingHTTPServer: multiple threads write the same file concurrently, must serialize
         with LOG.open('a', encoding='utf-8') as f:
             f.write(f"{datetime.now().strftime('%H:%M:%S')} {msg}\n")
 
@@ -44,19 +44,19 @@ class H(BaseHTTPRequestHandler):
             elif path.startswith('/fixip.sh'):
                 fp = ROOT / 'fixip.sh'
                 if not fp.exists():
-                    msg = (f'fixip.sh 不存在：{fp}。先在界面点「一键制作 U 盘并启动 SSH」/「只启动 SSH 通道」'
-                           f'（会用选定网卡 IP 生成 fixip.sh），或手动跑 make_fixip.py')
+                    msg = (f'fixip.sh does not exist: {fp}. First click "Make USB drive and start SSH in one click" / "Start SSH channel only" in the UI'
+                           f'(this generates fixip.sh with the selected NIC IP), or run make_fixip.py manually')
                     log('  -> 404 /fixip.sh ' + msg)
                     self._send(404, msg.encode('utf-8'))
                 else:
                     b = fp.read_bytes()
                     self._send(200, b)
-                    log(f'  -> /fixip.sh {len(b)}B to {ip}  (车机已拉到触发脚本)')
+                    log(f'  -> /fixip.sh {len(b)}B to {ip}  (car has fetched the trigger script)')
             elif path.startswith('/ping') or path.startswith('/health'):
                 self._send(200, b'ok')
             else:
                 self._send(404)
-                log(f'  -> 404 {path} (来自 {ip})')
+                log(f'  -> 404 {path} (from {ip})')
         except Exception as e:
             log(f'ERR GET {path} {e}')
             try: self._send(500, str(e).encode('utf-8'))
@@ -84,14 +84,14 @@ class H(BaseHTTPRequestHandler):
             self._send(200, b'ok')
         else:
             self._send(404)
-            log(f'POST 404 {path} (来自 {ip})')
+            log(f'POST 404 {path} (from {ip})')
     def log_message(self, fmt, *args):
         pass
 
 if __name__ == '__main__':
-    log('READY port=8000 bind=0.0.0.0（等待车机来拉 fixip.sh）')
+    log('READY port=8000 bind=0.0.0.0(waiting for the car to fetch fixip.sh)')
     try:
         ThreadingHTTPServer(('0.0.0.0', 8000), H).serve_forever()
     except Exception as e:
-        log(f'FATAL 8000 端口启动失败：{e}（可能被占用/无权限）')
+        log(f'FATAL failed to start on port 8000: {e} (may be in use / no permission)')
         raise

@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Intel MCU2 无 EAP 模块 → 车机侧 DataValue 开关法启用 EAP（参考用户提供的
-《EAP-无模块实现说明》, 2026-12-27, 固件 2026.26.200.11）。
+"""Intel MCU2 without an EAP module -> enable EAP via car-side DataValue toggles (per the user-provided
+"EAP without module implementation notes", 2026-12-27, firmware 2026.26.200.11).
 
-不做任何证书 / .so / Secured Config 修改：
-  1) sdv VAPI_autopilot 2（Enhanced，无模块时的关键值）
-  2) 一组 EAP FEATURE_* 开关置位
-  3) 常驻 keepalive 每 5 秒核对并写回（网关上报会回落到 Basic）
-  4) 开机自启：挂在 /home/tesla/fixip.sh 末尾（车机重启后 /home 仍在）
+No certificate / .so / Secured Config changes at all:
+  1) sdv VAPI_autopilot 2 (Enhanced, the key value when there is no module)
+  2) Set a group of EAP FEATURE_* toggles
+  3) Resident keepalive checks and writes back every 5 seconds (gateway reports fall back to Basic)
+  4) Boot autostart: hooked at the end of /home/tesla/fixip.sh (/home persists after car reboot)
 
-故意不碰 FEATURE_fullSelfDriving 等 FSD 专属开关（实测会 DAS_autopilotState=Unavailable）。
+Deliberately does not touch FSD-only toggles such as FEATURE_fullSelfDriving (observed to cause DAS_autopilotState=Unavailable).
 
-子命令：
+Subcommands:
   --status / --apply / --revert / --install-autostart / --remove-autostart
 """
 import os
@@ -40,14 +40,14 @@ LDVS = "/usr/local/bin/ldvs"
 # AMD 2026.26.300.12: writing VAPI_autopilot triggers CarConfigChangeProcessRestarter.
 # Patch only the exact known build; the library is stripped and exports restartProcess.
 AMD30012_LIB = "/usr/tesla/UI/lib/libQtCarUtils.so.1.0.0"
-# 独立副本：不与 B 区 summon 组的共享 /home/tesla/car-menu/libUtils.patch 混用
-# （summon 组整份 cp 重置/回滚删副本时会动那份文件；EAP 补丁只是 restartProcess 首字节 c3）
+# Standalone copy: not shared with the Zone B summon group's /home/tesla/car-menu/libUtils.patch
+# (the summon group's whole-file cp reset/rollback deleting its copy would touch that file; the EAP patch is just restartProcess first byte c3)
 AMD30012_COPY = "/home/tesla/car-menu/libUtils.eap.patch"
 AMD30012_ORIG_SHA = "0f23fb29509982e93ddf5154e62deef08fbb36fe612ca1d5972e29c869e6d849"
 AMD30012_PATCHED_SHA = "677d92e1b98523e7076478f5a71621f867171877a432b98a476e2fa6ad6d1fa1"
 AMD30012_RESTART_OFF = 4704928  # 0x47caa0; symbol CarConfigChangeProcessRestarter::restartProcess at VMA 0x47daa0
 
-# 必须保持的 EAP 开关（true/false 由 value 决定）
+# EAP toggles that must be maintained (true/false decided by value)
 EAP_FEATURES = [
     ("FEATURE_dasLaneSupportSystemEnabled", "true"),
     ("FEATURE_dasDriveOnNavEnabled", "true"),
@@ -57,22 +57,22 @@ EAP_FEATURES = [
     ("FEATURE_actuallySmartSummonEnabled", "true"),
     ("FEATURE_teslaAutoparkDisabled", "false"),
 ]
-# 仅 AMD 300.12 需要：200.11 的车机授权是 Basic（ldvs 读到 VAPI_autopilotBase,Basic），
-# 写 Enhanced 会被网关抹回并触发 CarConfigChangeProcessRestarter —— 就是 PR40 修掉的
-# 重启循环；且 apply 的回读校验会在 200.11 上恒失败、把整个 EAP 回滚掉。只在 300.12 路径带。
+# Only needed on AMD 300.12: on 200.11 the car entitlement is Basic (ldvs reads VAPI_autopilotBase,Basic),
+# writing Enhanced gets reverted by the gateway and triggers CarConfigChangeProcessRestarter -- exactly the
+# restart loop PR40 fixed; and apply's read-back check would always fail on 200.11 and roll back all of EAP. Only included on the 300.12 path.
 EAP_FEATURES_AMD30012 = [
     ("VAPI_autopilotBase", "Enhanced"),
 ]
-# 可选开关（eap.conf 打开才保持；默认关）
+# Optional toggles (maintained only if enabled in eap.conf; off by default)
 EAP_OPTIONAL = [
     ("no_confirm_ulc", "FEATURE_dasNoConfirmULCEnabled", "true"),
     ("speed_limit_from_signs", "FEATURE_enableSpeedLimitFromSigns", "true"),
 ]
 
-# keepalive 脚本（纯 /bin/sh，无 bash-ism；车机 /bin/sh 是 busybox）
+# keepalive script (pure /bin/sh, no bash-isms; the car's /bin/sh is busybox)
 KEEPALIVE = """#!/bin/sh
-# eap-keepalive.sh — 每 5 秒核对并保持 EAP 开关 / VAPI_autopilot（无模块时用）
-# 由 tesla-rootssh 部署；不碰 FSD 专属开关，不改任何 /usr 文件。
+# eap-keepalive.sh -- check and maintain EAP toggles / VAPI_autopilot every 5 seconds (used when there is no module)
+# Deployed by tesla-rootssh; does not touch FSD-only toggles or modify any /usr files.
 D="%EAP_DIR%"
 LOG="$D/eap.log"
 CONF="$D/eap.conf"
@@ -90,8 +90,8 @@ trim() {
 
 record_orig() {
   [ -f "$ORIG" ] && return 0
-  # 先写临时文件；只有真的读到内容才落盘（ldvs 读空时不能留下 0 字节的 original.properties，
-  # 否则 revert 无法还原原值；每 5 秒的 keepalive 也会一直白写）
+  # Write to a temp file first; only persist when content was actually read (an empty ldvs read must not leave a 0-byte original.properties,
+  # otherwise revert cannot restore the original values, and the 5-second keepalive would keep writing pointlessly)
   _tmp="$ORIG.tmp"
   "$LDVS" 2>/dev/null | grep -E '^(VAPI_autopilot|FEATURE_[A-Za-z0-9_]+|GUI_actuallySmartSummonAvailable|GUI_useAutopark2),' \
       | while IFS=, read -r k v; do echo "$k=$v"; done > "$_tmp" 2>/dev/null
@@ -107,33 +107,33 @@ setdv() {  # key value
   "$SDV" "$1" "$2" >/dev/null 2>&1
 }
 
-# VAPI_autopilot 写 Enhanced 会触发 libQtCarUtils 的「配置变化 → 重启进程」
-# (CarConfigChangeProcessRestarter)。车本身授权是 Basic（VAPI_autopilotBase=Basic）时
-# 写进去又会被抹回，5 秒后 keepalive 再写 → 无限重启循环（issue #16：~19 秒一轮、
-# 4 分 52 秒 16 次）。所以这里按退避重试，连续被抹回 5 次就停手并留日志。
-VAPI_N="$D/.vapi.retry"     # 已写次数（连续被抹回）
-VAPI_NEXT="$D/.vapi.next"   # 下次允许重写的时间（epoch 秒）
+# Writing VAPI_autopilot Enhanced triggers libQtCarUtils' "config change -> restart process"
+# (CarConfigChangeProcessRestarter). When the car's own entitlement is Basic (VAPI_autopilotBase=Basic),
+# the write gets reverted, keepalive writes again 5 seconds later -> infinite restart loop (issue #16: ~19 seconds per cycle,
+# 16 times in 4m52s). So retry with backoff here, and stop after 5 consecutive reverts, leaving a log.
+VAPI_N="$D/.vapi.retry"     # writes so far (consecutive reverts)
+VAPI_NEXT="$D/.vapi.next"   # next time a rewrite is allowed (epoch seconds)
 VAPI_GAVEUP="$D/.vapi.gaveup"
 
-vapi_guard() {  # $1 = 当前读到的 VAPI_autopilot 值
+vapi_guard() {  # $1 = currently read VAPI_autopilot value
   v=$1; n=$(cat "$VAPI_N" 2>/dev/null || echo 0); now=$(date +%s)
   next=$(cat "$VAPI_NEXT" 2>/dev/null || echo 0)
   case "$v" in
     Enhanced|SelfDriving|2|3)
-      # 保持住了 Enhanced 且已过退避窗 → 清零重试计数（只认真正的稳定，不认刚写完那一下）
+      # Enhanced held and backoff window passed -> clear the retry count (only true stability counts, not the moment right after writing)
       if [ "$n" -gt 0 ] && [ "$now" -ge "$next" ]; then
         echo 0 > "$VAPI_N"; rm -f "$VAPI_NEXT" "$VAPI_GAVEUP"
-        log "VAPI_autopilot 已保持 Enhanced，清零重试计数"
+        log "VAPI_autopilot held Enhanced, clearing retry count"
       fi
       return 0 ;;
   esac
   [ -f "$VAPI_GAVEUP" ] && return 0
-  [ "$now" -lt "$next" ] && return 0    # 退避窗口内：先不写，避免又触发重启
-  # 已经写过一次仍被回落：不再自动重写。对未知固件，重复写入会重复触发
-  # CarConfigChangeProcessRestarter；需要人工检查固件适配后再重新 apply。
+  [ "$now" -lt "$next" ] && return 0    # inside the backoff window: do not write yet, avoid triggering another restart
+  # Already written once and still reverted: no more automatic rewrites. On unknown firmware, repeated writes repeatedly trigger
+  # CarConfigChangeProcessRestarter; a human must check firmware adaptation before re-applying.
   if [ "$n" -ge 1 ]; then
     : > "$VAPI_GAVEUP"
-    log "VAPI_autopilot 首次写入后仍被抹回 $v：停手，不再自动重写以避免 QtCar 重启循环"
+    log "VAPI_autopilot still reverted to $v after first write: stopping, no automatic rewrite to avoid a QtCar restart loop"
     return 0
   fi
   "$SDV" VAPI_autopilot 2 >/dev/null 2>&1
@@ -142,20 +142,20 @@ vapi_guard() {  # $1 = 当前读到的 VAPI_autopilot 值
     1) dly=30;; 2) dly=60;; 3) dly=120;; *) dly=300;;
   esac
   echo $((now + dly)) > "$VAPI_NEXT"
-  log "set VAPI_autopilot 2 (was $v)；第 $n 次，${dly}s 后再试"
+  log "set VAPI_autopilot 2 (was $v); attempt $n, retry in ${dly}s"
 }
 
 once() {
   record_orig
-  # 1) VAPI_autopilot：Enhanced / SelfDriving 不动，其它写 Enhanced(2)（带退避）
+  # 1) VAPI_autopilot: leave Enhanced / SelfDriving alone, write Enhanced(2) for anything else (with backoff)
   v=$("$LDVS" 2>/dev/null | grep -E '^VAPI_autopilot,' | head -1 | cut -d, -f2)
   vapi_guard "$v"
-  # 2) 必选 EAP 开关
+  # 2) Required EAP toggles
   for kv in %EAP_FEATURES%; do
     k=${kv%%=*}; val=${kv#*=}
     setdv "$k" "$val"
   done
-  # 3) 可选开关（eap.conf 里 =true 才应用）
+  # 3) Optional toggles (applied only if =true in eap.conf)
   if [ -f "$CONF" ]; then
     while IFS='=' read -r ck cv; do
       [ "$cv" = "true" ] || continue
@@ -287,7 +287,7 @@ def _keepalive_rendered(is_amd30012=False):
 
 def status():
     if not tunnel_up():
-        return {"ok": False, "msg": "SSH 隧道未连通（先做① U 盘 Root，再启动服务）"}
+        return {"ok": False, "msg": "SSH tunnel not connected (first do step 1 USB Root, then start the service)"}
     cmd = (
         "echo __B__;"
         "echo \"eapdir=$([ -d %s ] && echo yes || echo no)\";"
@@ -307,7 +307,7 @@ def status():
          EAP_PID, EAP_PID, LDVS, LDVS, LDVS, EAP_DIR, EAP_DIR, LDVS)
     ok, o, e = ssh_ok(cmd, timeout=40)
     if not ok or "__B__" not in (o or ""):
-        return {"ok": False, "msg": "读取车机状态失败：%s" % (e or "无输出")}
+        return {"ok": False, "msg": "failed to read car state: %s" % (e or "no output")}
     body = o.split("__B__", 1)[1].split("__E__", 1)[0]
     d = {}
     for line in body.splitlines():
@@ -325,27 +325,27 @@ def status():
         "eap_enhanced": vapi in ("Enhanced", "SelfDriving", "2", "3"),
         "eap_summon": (d.get("summon") or "") == "true",
         "eap_autopark": (d.get("autopark") or "") == "true",
-        # VAPI_autopilot 被网关反复抹回 → keepalive 已按退避停手（避免 QtCar 重启循环）
+        # VAPI_autopilot repeatedly reverted by the gateway -> keepalive stopped per backoff (avoiding a QtCar restart loop)
         "eap_vapi_gaveup": (d.get("vgaveup") or "") == "yes",
         "eap_vapi_retry": int(nretry) if nretry.isdigit() else 0,
     }
     out = {"ok": True, "flags": flags, "raw": d}
     if flags["eap_vapi_gaveup"]:
-        out["msg"] = ("VAPI_autopilot 被网关反复抹回 Basic，keepalive 已按退避停手（写一次就会触发 "
-                      "QtCar 重启，避免循环重启）。要彻底解决：先开 B 区 summon「配置变化不自动重启」"
-                      "再重开 EAP，或直接停用 EAP。")
+        out["msg"] = ("VAPI_autopilot is repeatedly reverted to Basic by the gateway; keepalive has stopped per backoff (each write triggers a "
+                      "QtCar restart, so this avoids a restart loop). To fix it properly: first enable the Zone B summon 'no auto-restart on config change' "
+                      "patch, then re-enable EAP, or just disable EAP.")
     return out
 
 
 def _install_autostart_hook():
-    """在 /home/tesla/fixip.sh 里确保存在 EAP keepalive 启动块（幂等）。
+    """Ensure the EAP keepalive startup block exists in /home/tesla/fixip.sh (idempotent).
 
-    注意：fixip.sh 末行是 `exit 0` —— 直接 `>>` 追加会落在 exit 0 之后永远执行不到，
-    必须插在最后一个 `exit 0` 之前（用 awk 一行插入）。
+    Note: fixip.sh's last line is `exit 0` -- appending with `>>` would land after exit 0 and never run;
+    it must be inserted before the last `exit 0` (one awk insertion).
     """
     block = (
         "%s\n"
-        "# 不含 disabled 就拉起 eap-keepalive（无 EAP 模块 → sdv 开关法）\n"
+        "# start eap-keepalive unless disabled is present (no EAP module -> sdv toggle method)\n"
         "if [ ! -f %s/disabled ] && [ -f %s ]; then\n"
         "  PID=$(cat %s 2>/dev/null)\n"
         "  if [ -z \"$PID\" ] || ! kill -0 \"$PID\" 2>/dev/null; then\n"
@@ -355,7 +355,7 @@ def _install_autostart_hook():
         "%s"
         % (HOOK_BEGIN, EAP_DIR, EAP_SH, EAP_PID, EAP_SH, EAP_LOG, HOOK_END)
     )
-    # awk：找到最后一行 exit 0，在它之前插入 block（block 通过 -v 传入，换行用 \n 转义）
+    # awk: find the last exit 0 line and insert block before it (block passed via -v, newlines escaped as \n)
     esc = block.replace("\\", "\\\\").replace("\n", "\\n").replace("'", "'\\''")
     cmd = (
         "if [ -f %s ] && grep -q '%s' %s; then echo already; "
@@ -380,7 +380,7 @@ def _remove_autostart_hook():
 
 def apply(do_autostart=True):
     if not tunnel_up():
-        return {"ok": False, "msg": "SSH 隧道未连通"}
+        return {"ok": False, "msg": "SSH tunnel not connected"}
     steps = []
 
     # Detect the exact 300.12 library before any DataValue write. Other builds
@@ -388,9 +388,9 @@ def apply(do_autostart=True):
     is_amd30012, amd_detail = _amd30012_prepare()
     if not is_amd30012 and amd_detail != "OTHER":
         clean_ok, clean_detail = _amd30012_abort_prepare()
-        return {"ok": False, "msg": "AMD 300.12 适配准备/校验失败，未写入 EAP：%s" % amd_detail,
-                "steps": [{"step": "AMD 300.12 补丁校验", "ok": False, "detail": amd_detail},
-                          {"step": "恢复 prepare 部分状态", "ok": clean_ok, "detail": clean_detail}]}
+        return {"ok": False, "msg": "AMD 300.12 adaptation preparation/verification failed, EAP not written: %s" % amd_detail,
+                "steps": [{"step": "AMD 300.12 patch verification", "ok": False, "detail": amd_detail},
+                          {"step": "Restore partial prepare state", "ok": clean_ok, "detail": clean_detail}]}
     if not is_amd30012:
         try:
             import car_patch
@@ -400,16 +400,16 @@ def apply(do_autostart=True):
             summon = {}
             guard_error = str(exc)
         else:
-            guard_error = "无法读取 summon 状态"
+            guard_error = "cannot read summon state"
         if summon.get("state") != "on" or not summon.get("mounted"):
             return {"ok": False,
-                    "msg": "EAP 未启用：非 AMD 300.12 构建必须先确认 summon‘配置变化不自动重启’补丁已匹配并挂载",
-                    "steps": [{"step": "summon 重启保护预检", "ok": False,
+                    "msg": "EAP not enabled: on non-AMD 300.12 builds, first confirm the summon 'no auto-restart on config change' patch is matched and mounted",
+                    "steps": [{"step": "summon restart-protection precheck", "ok": False,
                                "detail": guard_error if not summon else
                                         "state=%s mounted=%s" % (summon.get("state"), summon.get("mounted"))}]}
-        steps.append({"step": "summon 重启保护预检", "ok": True, "detail": "已匹配并挂载"})
+        steps.append({"step": "summon restart-protection precheck", "ok": True, "detail": "matched and mounted"})
     else:
-        steps.append({"step": "AMD 300.12 重启补丁预检", "ok": True, "detail": "精确 SHA-256 与挂载回读通过"})
+        steps.append({"step": "AMD 300.12 restart patch precheck", "ok": True, "detail": "exact SHA-256 and mount read-back passed"})
 
     ka = _keepalive_rendered(is_amd30012)
     cmd = ("mkdir -p %s && printf '%%s' %s | base64 -d > %s && chmod 755 %s && "
@@ -419,26 +419,26 @@ def apply(do_autostart=True):
               EAP_DIR, EAP_DIR, EAP_DIR,
               _q(_b64("# no_confirm_ulc=false\nspeed_limit_from_signs=false\n")), EAP_CONF))
     ok, o, e = ssh_ok(cmd, timeout=60)
-    steps.append({"step": "写入 eap-keepalive.sh / eap.conf", "ok": ok and "ok" in (o or ""),
+    steps.append({"step": "Write eap-keepalive.sh / eap.conf", "ok": ok and "ok" in (o or ""),
                   "detail": (o or e).strip()[-200:]})
     if not ok:
         if is_amd30012:
             _amd30012_restore()
             ssh_ok("sv start qtcar 2>/dev/null; sv start qtcar-vehicle 2>/dev/null", timeout=30)
-        return {"ok": False, "msg": "写入 keepalive 失败：%s" % e, "steps": steps}
+        return {"ok": False, "msg": "failed to write keepalive: %s" % e, "steps": steps}
 
     if is_amd30012:
         ok, o, e = ssh_ok("sv stop qtcar 2>/dev/null; sv stop qtcar-vehicle 2>/dev/null; "
                           "sv force-stop qtcar 2>/dev/null; sv force-stop qtcar-vehicle 2>/dev/null; "
                           "sleep 2; echo stopped", timeout=30)
-        steps.append({"step": "暂停 QtCar/QtCarVehicle", "ok": ok,
+        steps.append({"step": "Pause QtCar/QtCarVehicle", "ok": ok,
                       "detail": (o or e).strip()[-200:]})
         if not ok:
             _amd30012_restore()
             ssh_ok("sv start qtcar 2>/dev/null; sv start qtcar-vehicle 2>/dev/null", timeout=30)
-            return {"ok": False, "msg": "暂停 QtCar 服务失败，已撤销 AMD 适配并尝试恢复服务", "steps": steps}
+            return {"ok": False, "msg": "failed to pause QtCar services; AMD adaptation revoked and service restore attempted", "steps": steps}
 
-    # 先手动跑一轮 once（不启动常驻循环），保证立刻生效
+    # First run one manual once pass (without starting the resident loop) so it takes effect immediately
     ok, o, e = ssh_ok(
         "/bin/sh %s --once >/dev/null 2>&1; "
         "%s 2>/dev/null | grep -E '^(VAPI_autopilot|VAPI_autopilotBase|FEATURE_dasLaneSupportSystemEnabled|"
@@ -453,7 +453,7 @@ def apply(do_autostart=True):
     expected = dict(_features_list(is_amd30012))
     expected["VAPI_autopilot"] = "Enhanced"
     applied_ok = all(got.get(k) == v for k, v in expected.items())
-    steps.append({"step": "立即应用一轮（VAPI_autopilot / EAP 开关）", "ok": applied_ok,
+    steps.append({"step": "Apply one round immediately (VAPI_autopilot / EAP toggles)", "ok": applied_ok,
                   "detail": "; ".join("%s=%s%s" % (k, got.get(k, "<missing>"),
                       " (expected %s)" % expected[k] if got.get(k) != expected[k] else "")
                       for k in sorted(expected))[-500:]})
@@ -461,12 +461,12 @@ def apply(do_autostart=True):
     if not applied_ok:
         rollback = revert()
         return {"ok": False,
-                "msg": "EAP DataValue 回读未达到目标值，已停止启动 keepalive 并执行回滚",
+                "msg": "EAP DataValue read-back did not reach target values; keepalive startup stopped and rollback executed",
                 "steps": steps, "rollback": rollback}
 
-    # 启动常驻（setsid，不占 ssh 会话）。
-    # 上面刚写了新脚本，但旧脚本起的常驻进程内存里还是旧逻辑（比如没有 VAPI 退避），
-    # 遇到「进程还活着」不能只说 already —— 必须先杀掉旧进程再拉起，否则新版永不生效。
+    # Start the resident process (setsid, does not hold the ssh session).
+    # A new script was just written above, but the resident process started by the old script still has the old logic in memory (e.g. no VAPI backoff);
+    # on "process still alive" do not just say already -- kill the old process first, then start it, or the new version never takes effect.
     ok, o, e = ssh_ok(
         "if [ -f %s ]; then echo disabled; exit 0; fi; "
         "P=$(cat %s 2>/dev/null); "
@@ -474,7 +474,7 @@ def apply(do_autostart=True):
         "rm -f %s; setsid /bin/sh %s >>%s 2>&1 </dev/null & sleep 1; "
         "P=$(cat %s 2>/dev/null); [ -n \"$P\" ] && kill -0 \"$P\" 2>/dev/null && echo launched || { echo launch_failed; exit 21; }"
         % (EAP_DISABLED, EAP_PID, EAP_PID, EAP_SH, EAP_LOG, EAP_PID), timeout=60)
-    steps.append({"step": "重启 eap-keepalive 常驻（加载新脚本）",
+    steps.append({"step": "Restart eap-keepalive resident (load new script)",
                   "ok": "launched" in (o or ""),
                   "detail": (o or e).strip()[-200:]})
 
@@ -484,23 +484,23 @@ def apply(do_autostart=True):
             ok, o, e = ssh_ok(("sv start %s 2>/dev/null || sv restart %s 2>/dev/null; " % (svc, svc)) +
                               mcu_mod._service_health_command(svc, initial_wait=3), timeout=60)
             healthy = ok and mcu_mod._service_is_running(o)
-            steps.append({"step": "启动并稳定性验证 %s" % svc, "ok": healthy,
-                          "detail": (o or e).strip()[-200:] or "服务未报告稳定 run 状态"})
+            steps.append({"step": "Start and stability-verify %s" % svc, "ok": healthy,
+                          "detail": (o or e).strip()[-200:] or "service did not report a stable run state"})
 
     if do_autostart:
         hok, hdet = _install_autostart_hook()
-        steps.append({"step": "写开机自启钩子（fixip.sh）", "ok": hok,
+        steps.append({"step": "Write boot autostart hook (fixip.sh)", "ok": hok,
                       "detail": hdet[:200]})
 
     ok2, o2, e2 = ssh_ok("%s 2>/dev/null | grep -E '^(VAPI_autopilot|GUI_actuallySmartSummonAvailable|GUI_useAutopark2),'"
                          % LDVS, timeout=40)
-    steps.append({"step": "回读 VAPI/GUI", "ok": bool((o2 or "").strip()),
+    steps.append({"step": "Read back VAPI/GUI", "ok": bool((o2 or "").strip()),
                   "detail": (o2 or e2).strip()[-200:]})
 
     bad = [s for s in steps if not s["ok"]]
     if bad:
         rollback = revert()
-        return {"ok": False, "msg": "EAP 启用/服务稳定性验证失败，已执行回滚：%s"
+        return {"ok": False, "msg": "EAP enable/service stability verification failed, rollback executed: %s"
                 % ", ".join(s["step"] for s in bad), "steps": steps, "rollback": rollback}
     try:
         import trs_state
@@ -508,22 +508,22 @@ def apply(do_autostart=True):
     except Exception:
         pass
     return {"ok": True,
-            "msg": "EAP 已启用（无模块·sdv 开关法）。keepalive 每 5 秒保持；车机重启后由 fixip.sh 自动拉起。",
+            "msg": "EAP enabled (no module, sdv toggle method). keepalive maintains it every 5 seconds; after a car reboot fixip.sh starts it automatically.",
             "steps": steps}
 
 
 def revert():
-    """停 keepalive、按 original.properties 还原、删启动钩子、留 disabled。"""
+    """Stop keepalive, restore per original.properties, delete the startup hook, leave disabled."""
     if not tunnel_up():
-        return {"ok": False, "msg": "SSH 隧道未连通"}
+        return {"ok": False, "msg": "SSH tunnel not connected"}
     steps = []
 
     ok, o, e = ssh_ok(
         "P=$(cat %s 2>/dev/null); [ -n \"$P\" ] && kill \"$P\" 2>/dev/null; rm -f %s; echo stopped"
         % (EAP_PID, EAP_PID), timeout=30)
-    steps.append({"step": "停止 eap-keepalive", "ok": ok, "detail": (o or e).strip()})
+    steps.append({"step": "Stop eap-keepalive", "ok": ok, "detail": (o or e).strip()})
 
-    # 还原原始值（VAPI_autopilot 的 ldvs 读出来是枚举名，sdv 写回要数值：Basic=4/Enhanced=2/SelfDriving=3）
+    # Restore original values (ldvs reads VAPI_autopilot as an enum name; sdv needs a number to write back: Basic=4/Enhanced=2/SelfDriving=3)
     restore_sh = (
         "while IFS='=' read -r k v; do [ -n \"$k\" ] || continue; "
         "if [ \"$k\" = VAPI_autopilot ]; then case \"$v\" in "
@@ -532,17 +532,17 @@ def revert():
         % (SDV, EAP_ORIG))
     ok, o, e = ssh_ok(
         "if [ -s %s ]; then %s; else echo NO_ORIG; exit 22; fi" % (EAP_ORIG, restore_sh), timeout=90)
-    steps.append({"step": "还原 original.properties 原值", "ok": ok and "restored" in (o or ""), "detail": (o or e).strip()[-300:]})
+    steps.append({"step": "Restore original.properties values", "ok": ok and "restored" in (o or ""), "detail": (o or e).strip()[-300:]})
 
     hok, hdet = _remove_autostart_hook()
-    steps.append({"step": "移除开机自启钩子", "ok": hok, "detail": hdet[:200]})
+    steps.append({"step": "Remove boot autostart hook", "ok": hok, "detail": hdet[:200]})
 
     ok, o, e = ssh_ok("mkdir -p %s && : > %s && rm -f %s/.vapi.retry %s/.vapi.next %s/.vapi.gaveup "
                       "&& echo done" % (EAP_DIR, EAP_DISABLED, EAP_DIR, EAP_DIR, EAP_DIR), timeout=30)
-    steps.append({"step": "置 disabled（哨兵）", "ok": ok, "detail": (o or e).strip()})
+    steps.append({"step": "Set disabled (sentinel)", "ok": ok, "detail": (o or e).strip()})
 
     rok, rdet = _amd30012_restore()
-    steps.append({"step": "还原 AMD 300.12 QtCar 重启补丁", "ok": rok,
+    steps.append({"step": "Restore AMD 300.12 QtCar restart patch", "ok": rok,
                   "detail": rdet[:200]})
     if "AMD30012" in rdet:
         ssh_ok("sv restart qtcar 2>/dev/null; sv restart qtcar-vehicle 2>/dev/null; echo restarted", timeout=30)
@@ -555,7 +555,7 @@ def revert():
         except Exception:
             pass
     return {"ok": not bad,
-            "msg": "EAP keepalive 已停用并还原原值" if not bad else "有步骤失败：%s" % ", ".join(s["step"] for s in bad),
+            "msg": "EAP keepalive stopped and original values restored" if not bad else "some steps failed: %s" % ", ".join(s["step"] for s in bad),
             "steps": steps}
 
 
@@ -572,7 +572,7 @@ def main():
     elif a.revert:
         emit(revert())
     else:
-        emit({"ok": False, "msg": "需要 --status / --apply / --revert 之一"})
+        emit({"ok": False, "msg": "one of --status / --apply / --revert is required"})
 
 
 if __name__ == "__main__":

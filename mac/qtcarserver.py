@@ -1,34 +1,34 @@
 #!/usr/bin/env python3
-"""QtCarServer 补丁定位器（跨固件版本）。
+"""QtCarServer patch locator (across firmware versions).
 
-按符号名定位两个函数的「国家码 == CN」判断跳转，以及 mobileDashcamViewerEnabled
-的入口，换算成**文件偏移**后输出 JSON。偏移不写死，换固件重新跑一遍即可。
+Locate by symbol name the "country code == CN" conditional jumps in two functions, plus the mobileDashcamViewerEnabled
+entry point, convert to **file offsets**, and output JSON. Offsets are not hardcoded; just re-run after a firmware change.
 
-用法：
-  python3 qtcarserver.py --bin /tmp/QtCarServer            # 输出 JSON
-  python3 qtcarserver.py --bin /tmp/QtCarServer --human    # 人读
+Usage:
+  python3 qtcarserver.py --bin /tmp/QtCarServer            # output JSON
+  python3 qtcarserver.py --bin /tmp/QtCarServer --human    # human-readable
 
-依赖 capstone + pyelftools；缺失时**只在文件确实符合内置偏移表的原字节（或已打补丁字节）时**
-才退回内置偏移表（仅 2026.26.200.11 非 fsd-cn 构建有效）；否则明确报错并提示本构建
-需安装依赖或用符号自动定位，绝不把非 fsd-cn 的硬编码偏移当作当前文件偏移输出。
+Depends on capstone + pyelftools; if missing, **only when the file truly matches the built-in offset table's original bytes (or already-patched bytes)**
+does it fall back to the built-in offset table (valid only for the 2026.26.200.11 non-fsd-cn build); otherwise it errors clearly and says this build
+needs the dependencies installed or symbol-based auto-location; it never outputs the non-fsd-cn hardcoded offsets as if they were offsets in the current file.
 """
 import sys
 import json
 import argparse
 import hashlib
 
-# 已知固件的内置偏移（vaddr -> 文件偏移由 program header 换算，这里直接给文件偏移）
+# Built-in offsets for known firmware (vaddr -> file offset is converted via program headers; file offsets are given directly here)
 KNOWN = {
     "2026.26.200.11": {
         "firmware": "2026.26.200.11",
         "source": "builtin",
-        "build": "2026.26.200.11 非 fsd-cn",
+        "build": "2026.26.200.11 non-fsd-cn",
         "patches": [
-            {"id": 1, "what": "hasMobileDashcamViewer 的 CN 判断", "offset": 0xC183F7,
+            {"id": 1, "what": "hasMobileDashcamViewer CN check", "offset": 0xC183F7,
              "old": "75", "new": "eb", "kind": "jcc"},
-            {"id": 2, "what": "mobileDashcamViewerEnabled 的 CN 判断", "offset": 0xC1852C,
+            {"id": 2, "what": "mobileDashcamViewerEnabled CN check", "offset": 0xC1852C,
              "old": "75", "new": "eb", "kind": "jcc"},
-            {"id": 3, "what": "mobileDashcamViewerEnabled 入口", "offset": 0xC184F0,
+            {"id": 3, "what": "mobileDashcamViewerEnabled entry", "offset": 0xC184F0,
              "old": "5553488d35c7", "new": "b801000000c3", "kind": "entry"},
         ],
     }
@@ -39,7 +39,7 @@ def _sha256(data):
 
 
 def _matches_known(data, entry):
-    """内置偏移表是否是这份文件的偏移：逐处必须命中已知原字节或补丁字节。"""
+    """Whether the built-in offset table applies to this file: every site must match known original or patched bytes."""
     for p in entry["patches"]:
         off = p["offset"]
         old = bytes.fromhex(p["old"])
@@ -51,21 +51,21 @@ def _matches_known(data, entry):
 
 
 def _load_deps():
-    """加载反汇编依赖；返回 (ELFFile, Cs, CS_ARCH_X86, CS_MODE_64) 或抛异常。"""
+    """Load disassembly dependencies; return (ELFFile, Cs, CS_ARCH_X86, CS_MODE_64) or raise."""
     from elftools.elf.elffile import ELFFile
     from capstone import Cs, CS_ARCH_X86, CS_MODE_64
     return ELFFile, Cs, CS_ARCH_X86, CS_MODE_64
 
 SYM_VIEWER = "hasMobileDashcamViewer"
 SYM_ENABLED = "mobileDashcamViewerEnabled"
-CN_LITTLE = 0x434E  # "CN" 小端
+CN_LITTLE = 0x434E  # "CN" little-endian
 
 
 def _vaddr_to_off(elf, addr):
-    """把虚拟地址换算成文件偏移。
+    """Convert a virtual address to a file offset.
 
-    优先走 PT_LOAD 段表（可执行文件）；没有段表（ET_REL 目标文件）时，
-    退回到「地址落在哪个节区」的算法。
+    Prefer the PT_LOAD segment table (executables); with no segment table (ET_REL object files),
+    fall back to the "which section contains the address" method.
     """
     found = False
     for seg in elf.iter_segments():
@@ -90,9 +90,9 @@ def _vaddr_to_off(elf, addr):
 
 
 def _find_syms(elf):
-    """在 .dynsym / .symtab 里找两个目标函数（C++ 名字含函数名即可）。
+    """Find the two target functions in .dynsym / .symtab (C++ name just needs to contain the function name).
 
-    额外记下符号所在节区，便于 ET_REL 目标文件按「节区偏移 + 符号偏移」换算。
+    Also record the symbol's section, so ET_REL object files can convert via "section offset + symbol offset".
     """
     out = {}
     for secname in (".dynsym", ".symtab"):
@@ -114,10 +114,10 @@ def _find_syms(elf):
 
 
 def _sym_to_off(elf, sym):
-    """符号 -> 文件偏移。
+    """Symbol -> file offset.
 
-    可执行文件：vaddr 经 PT_LOAD 换算；ET_REL：st_value 是节区内偏移，
-    文件偏移 = 节区 sh_offset + st_value。
+    Executable: vaddr converted via PT_LOAD; ET_REL: st_value is the offset within the section,
+    file offset = section sh_offset + st_value.
     """
     off = _vaddr_to_off(elf, sym["addr"])
     if off is not None:
@@ -135,12 +135,12 @@ def _sym_to_off(elf, sym):
 
 
 def _jcc_after_cn(md, data, start, size):
-    """在函数体里找 `cmp reg, 0x434e` 紧跟的条件跳转。
+    """Find the conditional jump immediately following `cmp reg, 0x434e` in the function body.
 
-    start/size 都是**文件偏移**；capstone 以 start 为基准地址反汇编，
-    因此 ins.address 与文件偏移的换算为 start + (ins.address - start)。
-    兼容 2 字节 jcc（0x70..0x7f，改 0xEB 无条件跳）和 6 字节 jcc
-    （0f 80..8f，改 E9 + rel32）。
+    start/size are both **file offsets**; capstone disassembles with start as the base address,
+    so ins.address converts to a file offset as start + (ins.address - start).
+    Supports 2-byte jcc (0x70..0x7f, change to 0xEB unconditional jump) and 6-byte jcc
+    (0f 80..8f, change to E9 + rel32).
     """
     hits = []
     prev_cn = False
@@ -167,33 +167,33 @@ def _jcc_after_cn(md, data, start, size):
 
 
 def locate(path):
-    """定位三处补丁。返回 dict（含 patches / source / 错误信息）。"""
+    """Locate the three patch sites. Returns a dict (with patches / source / error info)."""
     try:
         with open(path, "rb") as f:
             data = f.read()
     except Exception as e:
-        return {"ok": False, "msg": "读不到二进制：%s" % e}
+        return {"ok": False, "msg": "cannot read binary: %s" % e}
     sha = _sha256(data)
 
     try:
         ELFFile, Cs, CS_ARCH_X86, CS_MODE_64 = _load_deps()
     except Exception as e:
-        # 无依赖：只有在文件确实匹配内置表的原/新字节时才回退，绝不把别的构建
-        # （如 fsd-cn）按内置偏移误报
+        # No dependencies: only fall back when the file truly matches the built-in table's original/new bytes; never misreport another build
+        # (e.g. fsd-cn) using the built-in offsets
         k = KNOWN.get("2026.26.200.11")
         if k:
             okk, badp = _matches_known(data, k)
             if okk:
                 r = dict(k)
                 r.update({"ok": True, "sha256": sha,
-                          "note": "未安装 capstone/pyelftools，使用内置偏移（仅适用 %s）" % k.get("build", "2026.26.200.11")})
+                          "note": "capstone/pyelftools not installed, using built-in offsets (only valid for %s)" % k.get("build", "2026.26.200.11")})
                 return r
             return {"ok": False, "sha256": sha,
-                    "msg": ("缺少 capstone/pyelftools（%s），且此文件（sha256=%s）在内置偏移 @0x%X 处"
-                            "既不是已知原字节（%s）也不是已知补丁字节（%s），不能套用非 fsd-cn 内置偏移；"
-                            "请先 pip install capstone pyelftools 后重试（fsd-cn 等新构建请用符号自动定位）"
+                    "msg": ("capstone/pyelftools missing (%s), and this file (sha256=%s) at built-in offset @0x%X"
+                            "matches neither the known original bytes (%s) nor the known patched bytes (%s), so the non-fsd-cn built-in offsets cannot be applied;"
+                            "please pip install capstone pyelftools first and retry (for fsd-cn and other new builds, use symbol-based auto-location)"
                             % (e, sha[:16], badp["offset"], badp["old"], badp["new"]))}
-        return {"ok": False, "msg": "缺少 capstone/pyelftools，且无内置偏移表：%s" % e}
+        return {"ok": False, "msg": "capstone/pyelftools missing and no built-in offset table: %s" % e}
 
     try:
         import io
@@ -202,36 +202,36 @@ def locate(path):
             syms = _find_syms(elf)
             if SYM_VIEWER not in syms or SYM_ENABLED not in syms:
                 return {"ok": False,
-                        "msg": "符号表里没找到目标函数（固件可能改了名字或已 strip）",
+                        "msg": "target function not found in the symbol table (firmware may have renamed it or been stripped)",
                         "found": sorted(syms.keys())}
 
             md = Cs(CS_ARCH_X86, CS_MODE_64)
             md.detail = True
 
             patches = []
-            for key, what in ((SYM_VIEWER, "hasMobileDashcamViewer 的 CN 判断"),
-                              (SYM_ENABLED, "mobileDashcamViewerEnabled 的 CN 判断")):
+            for key, what in ((SYM_VIEWER, "hasMobileDashcamViewer CN check"),
+                              (SYM_ENABLED, "mobileDashcamViewerEnabled CN check")):
                 s = syms[key]
                 sz = s["size"] or 0x800
                 off = _sym_to_off(elf, s)
                 if off is None:
-                    return {"ok": False, "msg": "%s 的地址无法换算到文件偏移" % key}
+                    return {"ok": False, "msg": "cannot convert address of %s to a file offset" % key}
                 hits = _jcc_after_cn(md, data, off, sz)
                 if not hits:
                     return {"ok": False,
-                            "msg": "%s 里没找到 cmp ...,0x434e 后的条件跳转（该固件可能已重构）" % key,
+                            "msg": "no conditional jump after cmp ...,0x434e found in %s (this firmware may have been refactored)" % key,
                             "func": s["name"], "vaddr": hex(s["addr"])}
                 h = hits[0]
                 h.update({"what": what, "func": s["name"], "id": len(patches) + 1})
                 patches.append(h)
 
-            # ③ 函数入口直接 ret true
+            # 3. Function entry returns true directly
             s = syms[SYM_ENABLED]
             off = _sym_to_off(elf, s)
             if off is None:
-                return {"ok": False, "msg": "%s 入口地址无法换算到文件偏移" % SYM_ENABLED}
+                return {"ok": False, "msg": "cannot convert entry address of %s to a file offset" % SYM_ENABLED}
             old = data[off:off + 6].hex()
-            patches.append({"id": 3, "what": "mobileDashcamViewerEnabled 入口（直接返回 true）",
+            patches.append({"id": 3, "what": "mobileDashcamViewerEnabled entry (return true directly)",
                             "func": s["name"], "offset": off, "old": old,
                             "new": "b801000000c3", "kind": "entry",
                             "at": hex(s["addr"])})
@@ -244,9 +244,9 @@ def locate(path):
 
 def human(r):
     if not r.get("ok"):
-        return "定位失败：" + str(r.get("msg"))
+        return "location failed: " + str(r.get("msg"))
     note = r.get("note", "")
-    lines = ["来源：%s %s" % (r.get("source"), note)]
+    lines = ["source: %s %s" % (r.get("source"), note)]
     for p in r["patches"]:
         lines.append("  #%d %-42s off=0x%X  %s -> %s"
                      % (p["id"], p["what"], p["offset"], p["old"], p["new"]))
@@ -255,9 +255,9 @@ def human(r):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--bin", required=True, help="QtCarServer 本地路径")
+    ap.add_argument("--bin", required=True, help="local path to QtCarServer")
     ap.add_argument("--human", action="store_true")
-    ap.add_argument("--json", action="store_true", help="强制 JSON 输出（默认）")
+    ap.add_argument("--json", action="store_true", help="force JSON output (default)")
     a = ap.parse_args()
     r = locate(a.bin)
     if a.human:

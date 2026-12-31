@@ -22,17 +22,17 @@ internal static class PageConfig
         void Add(Control c) => root.Controls.Add(c);
         
 
-        var h1 = Ui.H1("车机配置开关"); h1.Location = new Point(20, y); Add(h1); y += 36;
-        var sub = Ui.Sub1("SSH 通道连通后自动读取车机全量配置表并生成可改开关。"); sub.Location = new Point(20, y); Add(sub); y += 30;
+        var h1 = Ui.H1("Car Config Switches"); h1.Location = new Point(20, y); Add(h1); y += 36;
+        var sub = Ui.Sub1("Once the SSH tunnel is connected, the full car config table is read automatically and turned into editable switches."); sub.Location = new Point(20, y); Add(sub); y += 30;
 
-        var search = new TextBox { Location = new Point(70, y), Width = 210 }; Add(new Label { Text = "搜索", AutoSize = true, ForeColor = Ui.Fg, Location = new Point(24, y + 4) }); Add(search);
+        var search = new TextBox { Location = new Point(70, y), Width = 210 }; Add(new Label { Text = "Search", AutoSize = true, ForeColor = Ui.Fg, Location = new Point(24, y + 4) }); Add(search);
         var kind = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(300, y), Width = 110 }; Add(kind);
         var mod = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(420, y), Width = 150 }; Add(mod);
-        var onlyEdit = new CheckBox { Text = "只看可改", Checked = true, AutoSize = true, ForeColor = Ui.Fg, Location = new Point(585, y) }; Add(onlyEdit);
-        var reload = Ui.Btn("重新读取", 90); reload.Location = new Point(690, y); Add(reload);
+        var onlyEdit = new CheckBox { Text = "Editable only", Checked = true, AutoSize = true, ForeColor = Ui.Fg, Location = new Point(585, y) }; Add(onlyEdit);
+        var reload = Ui.Btn("Reload", 90); reload.Location = new Point(690, y); Add(reload);
         y += 34;
 
-        var status = Ui.Sub1("离线：内置配置表已载入，SSH 通道连通后自动读取车机当前值"); status.Location = new Point(20, y); Add(status);
+        var status = Ui.Sub1("Offline: built-in config table loaded; current car values are read automatically once the SSH tunnel connects"); status.Location = new Point(20, y); Add(status);
         var countLbl = Ui.Sub1(""); countLbl.Location = new Point(860, y); Add(countLbl); y += 24;
 
         var grid = new DataGridView
@@ -50,24 +50,24 @@ internal static class PageConfig
         grid.DefaultCellStyle.BackColor = Color.FromArgb(30, 31, 34);
         grid.DefaultCellStyle.ForeColor = Color.Gainsboro;
         grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(46, 120, 90);
-        grid.Columns.Add("edit", "可改"); grid.Columns.Add("key", "原始键名"); grid.Columns.Add("cur", "当前值");
-        grid.Columns.Add("desc", "中文说明"); grid.Columns.Add("mod", "模块");
+        grid.Columns.Add("edit", "Editable"); grid.Columns.Add("key", "Raw key"); grid.Columns.Add("cur", "Current value");
+        grid.Columns.Add("desc", "Description"); grid.Columns.Add("mod", "Module");
         grid.Columns[0].FillWeight = 30; grid.Columns[1].FillWeight = 190;
         grid.Columns[2].FillWeight = 55; grid.Columns[3].FillWeight = 220; grid.Columns[4].FillWeight = 70;
         Add(grid); y += 312;
 
-        var detail = Ui.Sub1("选中上方任意一项，即可改开关 / 还原 / 导出。"); detail.Location = new Point(20, y); detail.MaximumSize = new Size(1044, 0); Add(detail); y += 30;
-        var bTrue = Ui.Primary("✓ 已打开 (true)", 120); bTrue.Location = new Point(20, y); Add(bTrue);
-        var bFalse = Ui.Btn("关闭 (false)", 120); bFalse.Location = new Point(150, y); Add(bFalse);
-        var bRestore = Ui.Btn("还原此项初读值", 130); bRestore.Location = new Point(280, y); Add(bRestore);
-        var bRestoreAll = Ui.Btn("一键还原初读值", 130); bRestoreAll.Location = new Point(420, y); Add(bRestoreAll);
-        var bExport = Ui.Btn("导出当前表", 110); bExport.Location = new Point(560, y); Add(bExport);
+        var detail = Ui.Sub1("Select any item above to toggle / restore / export it."); detail.Location = new Point(20, y); detail.MaximumSize = new Size(1044, 0); Add(detail); y += 30;
+        var bTrue = Ui.Primary("✓ On (true)", 120); bTrue.Location = new Point(20, y); Add(bTrue);
+        var bFalse = Ui.Btn("Off (false)", 120); bFalse.Location = new Point(150, y); Add(bFalse);
+        var bRestore = Ui.Btn("Restore initial", 130); bRestore.Location = new Point(280, y); Add(bRestore);
+        var bRestoreAll = Ui.Btn("Restore all initial", 130); bRestoreAll.Location = new Point(420, y); Add(bRestoreAll);
+        var bExport = Ui.Btn("Export table", 110); bExport.Location = new Point(560, y); Add(bExport);
         y += 40;
-        var note = Ui.Sub1("改动前自动记录旧值，初读值保存在 backups；部分派生开关重启后可能自动恢复。"); note.Location = new Point(20, y); Add(note);
+        var note = Ui.Sub1("Old values are recorded before any change; initial-read values are kept in backups. Some derived switches may revert automatically after a reboot."); note.Location = new Point(20, y); Add(note);
 
         LoadCatalog();
-        kind.Items.Add("全部大类"); foreach (var k in catalog.Select(r => r.kind).Distinct()) kind.Items.Add(k); kind.SelectedIndex = 0;
-        mod.Items.Add("全部模块"); foreach (var m in catalog.Select(r => r.module).Distinct().OrderBy(x => x)) mod.Items.Add(m); mod.SelectedIndex = 0;
+        kind.Items.Add("All categories"); foreach (var k in catalog.Select(r => r.kind).Distinct()) kind.Items.Add(k); kind.SelectedIndex = 0;
+        mod.Items.Add("All modules"); foreach (var m in catalog.Select(r => r.module).Distinct().OrderBy(x => x)) mod.Items.Add(m); mod.SelectedIndex = 0;
 
         void Refresh()
         {
@@ -79,13 +79,13 @@ internal static class PageConfig
             grid.Rows.Clear();
             foreach (var r in rows)
             {
-                int idx = grid.Rows.Add("是", r.key,
-                    r.liveMissing ? BoolText(r.def) + " [默认]" : BoolText(r.def),
-                    r.liveMissing ? r.desc + "（本构建无此键，显示默认值）" : r.desc,
+                int idx = grid.Rows.Add("Yes", r.key,
+                    r.liveMissing ? BoolText(r.def) + " [default]" : BoolText(r.def),
+                    r.liveMissing ? r.desc + " (key absent in this build, showing default)" : r.desc,
                     r.module);
                 grid.Rows[idx].Tag = r;
             }
-            countLbl.Text = $"显示 {grid.Rows.Count}/{catalog.Count}" + (missingCount > 0 ? $"  本构建无 {missingCount}" : "");
+            countLbl.Text = $"Showing {grid.Rows.Count}/{catalog.Count}" + (missingCount > 0 ? $"  {missingCount} absent in this build" : "");
         }
         search.TextChanged += (s, e) => Refresh();
         kind.SelectedIndexChanged += (s, e) => Refresh();
@@ -93,11 +93,11 @@ internal static class PageConfig
         onlyEdit.CheckedChanged += (s, e) => Refresh();
         reload.Click += (s, e) =>
         {
-            status.Text = "读取中…";
+            status.Text = "Reading...";
             LoadCatalog(); Refresh();
             status.Text = ServiceMgr.PortUp(2200)
-                ? ("已连通：当前值为车机真实值" + (missingCount > 0 ? $"（本构建缺少 {missingCount} 个 catalog 键，显示为默认值）" : ""))
-                : "离线：内置配置表已载入，SSH 通道连通后自动读取车机当前值";
+                ? ("Connected: current values are the car's real values" + (missingCount > 0 ? $" ({missingCount} catalog keys absent in this build, shown as defaults)" : ""))
+                : "Offline: built-in config table loaded; current car values are read automatically once the SSH tunnel connects";
         };
         grid.SelectionChanged += (s, e) =>
         {
@@ -106,17 +106,17 @@ internal static class PageConfig
                 var r = grid.SelectedRows[0];
                 detail.Text = $"{r.Cells[1].Value}   [{r.Cells[4].Value}]   {r.Cells[3].Value}";
                 if (r.Tag is Row row && row.liveMissing)
-                    detail.Text += "\r\n⚠️ 本构建的 ldvs 没有此键：当前显示的是 catalog 默认值，并非车机实测值，写入可能无效。";
+                    detail.Text += "\r\n⚠️ This build's ldvs does not have this key: the value shown is the catalog default, not a measured car value, and writing it may have no effect.";
             }
         };
         void WriteSel(string value)
         {
-            if (grid.SelectedRows.Count == 0) { Msg("先选中一行"); return; }
+            if (grid.SelectedRows.Count == 0) { Msg("Select a row first"); return; }
             var key = grid.SelectedRows[0].Cells[1].Value?.ToString() ?? "";
-            if (!ServiceMgr.PortUp(2200)) { Msg("隧道未连通：先在①页启动 SSH 通道"); return; }
+            if (!ServiceMgr.PortUp(2200)) { Msg("Tunnel not connected: start the SSH tunnel on page 1 first"); return; }
             var (rc, o) = Backend.RunPython("car_config.py", $"--write \"{key}\" \"{value}\"");
             var good = rc == 0 && o.Contains("\"ok\": true");
-            Msg(good ? $"{key} = {value} 写入成功（已回读校验）" : $"写入失败：{o.Trim()}");
+            Msg(good ? $"{key} = {value} written successfully (verified by readback)" : $"Write failed: {o.Trim()}");
             if (good) grid.SelectedRows[0].Cells[2].Value = BoolText(value);
         }
 
@@ -124,17 +124,17 @@ internal static class PageConfig
         bFalse.Click += (s, e) => WriteSel("false");
         bRestore.Click += (s, e) =>
         {
-            if (grid.SelectedRows.Count == 0) { Msg("先选中一行"); return; }
+            if (grid.SelectedRows.Count == 0) { Msg("Select a row first"); return; }
             var key = grid.SelectedRows[0].Cells[1].Value?.ToString() ?? "";
-            if (!ServiceMgr.PortUp(2200)) { Msg("隧道未连通：先在①页启动 SSH 通道"); return; }
+            if (!ServiceMgr.PortUp(2200)) { Msg("Tunnel not connected: start the SSH tunnel on page 1 first"); return; }
             var (rc, o) = Backend.RunPython("car_config.py", $"--restore \"{key}\"");
-            Msg(rc == 0 && o.Contains("\"ok\": true") ? $"已还原 {key} 初读值" : $"还原失败：{o.Trim()}");
+            Msg(rc == 0 && o.Contains("\"ok\": true") ? $"Restored {key} to its initial-read value" : $"Restore failed: {o.Trim()}");
             Refresh();
         };
         bRestoreAll.Click += (s, e) =>
         {
-            if (!ServiceMgr.PortUp(2200)) { Msg("隧道未连通：先在①页启动 SSH 通道"); return; }
-            if (MessageBox.Show("把所有已改动项还原为初读值？", "确认", MessageBoxButtons.OKCancel) != DialogResult.OK) return;
+            if (!ServiceMgr.PortUp(2200)) { Msg("Tunnel not connected: start the SSH tunnel on page 1 first"); return; }
+            if (MessageBox.Show("Restore all changed items to their initial-read values?", "Confirm", MessageBoxButtons.OKCancel) != DialogResult.OK) return;
             var keys = catalog.Select(r => r.key).ToList();
             int ok = 0, bad = 0;
             foreach (var k in keys)
@@ -142,7 +142,7 @@ internal static class PageConfig
                 var (rc, o) = Backend.RunPython("car_config.py", $"--restore \"{k}\"");
                 if (rc == 0 && o.Contains("\"ok\": true")) ok++; else bad++;
             }
-            Msg($"还原完成：成功 {ok}，失败 {bad}");
+            Msg($"Restore complete: {ok} ok, {bad} failed");
             Refresh();
         };
         bExport.Click += (s, e) => Export(grid);
@@ -153,8 +153,8 @@ internal static class PageConfig
     private static string BoolText(string v)
     {
         var l = (v ?? "").ToLower();
-        if (l == "true" || l == "1") return "开 (true)";
-        if (l == "false" || l == "0") return "关 (false)";
+        if (l == "true" || l == "1") return "On (true)";
+        if (l == "false" || l == "0") return "Off (false)";
         return v ?? "";
     }
     private static void Msg(string t) => MessageBox.Show(t, "Tesla Root SSH", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -164,14 +164,14 @@ internal static class PageConfig
         catalog.Clear();
         missingCount = 0;
         offlineMode = true;
-        // 先试车机真实 dump（隧道连通时 current 为真机当前值；live_missing 标记本构建无此键）
+        // Try the car's real dump first (when the tunnel is connected, current is the car's actual value; live_missing marks keys absent in this build)
         try
         {
             var (rc, o) = Backend.RunPython("car_config.py", "--dump");
             if (rc == 0 && o.Contains("\"items\""))
             {
                 using var doc = System.Text.Json.JsonDocument.Parse(o);
-                // 只有 dump 明确 offline=false 才视为连通；离线导出时「车机是否有此键」列与 mac 一致写 "-"
+                // Only a dump that explicitly says offline=false counts as connected; in offline exports the "key present on car" column is "-" (same as macOS)
                 offlineMode = !doc.RootElement.TryGetProperty("offline", out var om)
                               || om.ValueKind != System.Text.Json.JsonValueKind.False;
                 foreach (var it in doc.RootElement.GetProperty("items").EnumerateArray())
@@ -212,18 +212,18 @@ internal static class PageConfig
 
     private static void Export(DataGridView grid)
     {
-        var sfd = new SaveFileDialog { FileName = "车机配置表.csv", Filter = "CSV|*.csv" };
+        var sfd = new SaveFileDialog { FileName = "car-config.csv", Filter = "CSV|*.csv" };
         if (sfd.ShowDialog() == DialogResult.OK)
         {
             using var w = new StreamWriter(sfd.FileName, false, new UTF8Encoding(true));
-            w.WriteLine("可改,原始键名,当前值,中文说明,模块,车机是否有此键");
+            w.WriteLine("Editable,Raw key,Current value,Description,Module,Key present on car");
             foreach (DataGridViewRow r in grid.Rows)
             {
-                string src = r.Tag is Row row && row.liveMissing ? "含默认值（本构建无此键）"
-                           : (offlineMode ? "-" : "是");
+                string src = r.Tag is Row row && row.liveMissing ? "Includes default (key absent in this build)"
+                           : (offlineMode ? "-" : "Yes");
                 w.WriteLine($"{r.Cells[0].Value},{r.Cells[1].Value},{r.Cells[2].Value},{r.Cells[3].Value},{r.Cells[4].Value},{src}");
             }
-            Msg("已导出：" + sfd.FileName);
+            Msg("Exported: " + sfd.FileName);
         }
     }
 }

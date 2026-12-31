@@ -1,4 +1,4 @@
-# ── 构建产物 ──
+# ── Build artifacts ──
 bin/
 obj/
 publish/
@@ -7,7 +7,7 @@ publish/
 *.deps.json
 *.runtimeconfig.json
 
-# ── Windows 内嵌 Python runtime（78MB，需自行准备，见 README）──
+# ── Windows embedded Python runtime (78MB, prepare it yourself, see README)──
 win/scripts/runtime/
 
 # ── macOS ──
@@ -19,12 +19,12 @@ mac/app/RootSSH.app/Contents/Resources/scripts/_vendor/
 __pycache__/
 *.pyc
 
-# ── 密钥（本机生成，绝不入库）──
+# ── Keys (generated locally, never commit)──
 mac/ssh/
 win/scripts/ssh/
 *.pub.tmp
 
-# ── 运行时生成 ──
+# ── Generated at runtime ──
 mac/fixip.sh
 mac/agent_srv.log
 mac/rev_ssh.log
@@ -32,7 +32,7 @@ mac/job.txt
 mac/remote/
 *.pid
 
-# ── 系统 ──
+# ── System ──
 .DS_Store
 Thumbs.db
 desktop.ini

@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""车机库补丁组引擎（Tesla INFOZ 2026.26.200.11）。
+"""Head-unit library patch-group engine (Tesla INFOZ 2026.26.200.11).
 
-vent / theater / drivemodes / otahide / summon / fsd 六组共用 /home/tesla/car-menu 下同一份
-副本 + bind-mount 覆盖 /usr 原件，所以不能各自独占文件：本引擎每组只改自己那
-几处字节（绝对目标值），启用 / 回退互不影响，也不动 /usr 原件。
+vent / theater / drivemodes / otahide / summon / fsd The six groups share the same /home/tesla/car-menu under
+copy + bind-mount over the /usr originals, so no group can own a file exclusively: this engine changes only each group's own
+few bytes (absolute target values); enabling / reverting one group does not affect the others, and the /usr originals are untouched.
 
-noelon 是另一类：把实际存在的后台服务（保留 hermes-livestream 给实时画面）换成 sleep 桩 + odin 三个网络脚本改名（非二进制）。
+noelon is a different kind: replace the background services that actually exist (keeping hermes-livestream for live view) with sleep stubs + rename parameters in odin's three network scripts (not binaries).
 
-子命令：
-  --list                 组清单（id / title / desc / kind）
-  --status [--id ID]     查状态（不给 --id 就一次查全部）
-  --apply  --id ID       启用一组
-  --revert --id ID       回滚一组
+Subcommands:
+  --list                 group list (id / title / desc / kind)
+  --status [--id ID]     check status (without --id, check all at once)
+  --apply  --id ID       enable one group
+  --revert --id ID       revert one group
 """
 import os
 import sys
@@ -19,10 +19,10 @@ import json
 import argparse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import mcu_mod  # noqa: E402  复用同一套 SSH 隧道
+import mcu_mod  # noqa: E402  reuse the same SSH tunnel
 from tesla_groups import GROUPS, BY_ID, FILES, XPIN  # noqa: E402
 
-# ---------------------------------------------------------------- no-elon 常量
+# ---------------------------------------------------------------- no-elon constants
 NOELON_SVCS = [
     "hermes-teleforce", "service-shell", "screenshare", "hermes-grablogs",
     "hermes-eventlogs", "hermes-historylogs",
@@ -44,16 +44,16 @@ ODIN_FILES = [
 
 ALL_IDS = [g["id"] for g in GROUPS] + ["noelon"]
 TITLES = dict([(g["id"], g["title"]) for g in GROUPS])
-TITLES["noelon"] = "禁用后台服务 / 封堵远程执行面"
+TITLES["noelon"] = "Disable background services / block remote-execution surface"
 DESCS = dict([(g["id"], g["desc"]) for g in GROUPS])
-DESCS["noelon"] = ("把车机上实际存在的后台 / 日志 / 直播服务（保留 hermes-livestream 给实时画面）"
-                   "的 run 换成 sleep 桩，并改写 odin 三个网络脚本的参数名，"
-                   "让远程执行链失效。")
+DESCS["noelon"] = ("Replace the run scripts of the background / logging / livestream services that actually exist on the head unit (keeping hermes-livestream for live view)"
+                   "with sleep stubs, and rewrite the parameter names in odin's three network scripts,"
+                   "so the remote-execution chain stops working.")
 KINDS = dict([(g["id"], "lib") for g in GROUPS])
 KINDS["noelon"] = "noelon"
 
-# 构建识别：按共享库大小区分已知构建（原厂 2026.26.200.11 fsd-cn vs 其它/原版构建）。
-# 只用于选择构建感知的补丁表/跳过条目；具体字节仍逐处 old/new/符号校验。
+# Build detection: tell known builds apart by shared-library size (factory 2026.26.200.11 fsd-cn vs other/stock builds).
+# Only used to select the build-aware patch table / skipped entries; the actual bytes are still verified per site via old/new/symbol.
 AUTO_SHIFT_DV = "FEATURE_autoshiftDREnabled"
 AUTO_SHIFT_ORIG = "/home/tesla/car-menu/drivemodes-autoshift.original"
 
@@ -97,7 +97,7 @@ _PROFILE = PROFILE_DEFAULT
 
 
 def detect_profile(sizes):
-    """按副本文件大小判断构建；匹配 fsd-cn 全部已知尺寸才认定 fsd-cn。"""
+    """Detect the build from copy file sizes; only call it fsd-cn if all known fsd-cn sizes match."""
     sz = {}
     for k, v in (sizes or {}).items():
         try:
@@ -114,7 +114,7 @@ def detect_profile(sizes):
 
 
 def _refresh_profile(vars_):
-    """读副本尺寸并刷新当前构建 profile；读不到时保持现有值。"""
+    """Read copy sizes and refresh the current build profile; keep the existing value if unreadable."""
     global _PROFILE
     try:
         sizes = _file_sizes(vars_)
@@ -126,7 +126,7 @@ def _refresh_profile(vars_):
 
 
 def _entry_for_build(p, profile=None):
-    """按构建解析条目：返回 (生效条目, 跳过原因)；跳过时条目为 None。"""
+    """Resolve an entry for the build: return (effective entry, skip reason); entry is None when skipped."""
     prof = profile or _PROFILE
     e = dict(p)
     pb = e.pop("per_build", None) or {}
@@ -136,13 +136,13 @@ def _entry_for_build(p, profile=None):
     if ov:
         e.update(ov)
     if e.get("skip"):
-        return None, e.get("skip_reason") or ("构建 %s 安全跳过" % prof)
+        return None, e.get("skip_reason") or ("safely skipped on build %s" % prof)
     if prof in (p.get("skip_builds") or []):
-        return None, p.get("skip_reason") or ("构建 %s 安全跳过" % prof)
+        return None, p.get("skip_reason") or ("safely skipped on build %s" % prof)
     only = p.get("only_builds")
     if only and prof not in only:
-        return None, p.get("skip_reason") or ("仅适用构建 %s，当前构建跳过" % ",".join(only))
-    # 清理仅用于调度说明的字段
+        return None, p.get("skip_reason") or ("only applies to build %s, skipped on current build" % ",".join(only))
+    # Strip fields that only carry scheduling notes
     e.pop("per_build", None)
     return e, None
 
@@ -152,7 +152,7 @@ def emit(o):
 
 
 def _note_group(gid, on):
-    """记录已启用的组，供车机重启后 restore.py 一键重放（失败不挡主流程）。"""
+    """Record enabled groups so restore.py can replay them in one go after a head-unit reboot (failure does not block the main flow)."""
     try:
         import trs_state
         trs_state.group(gid, on)
@@ -173,10 +173,10 @@ def _hexdd(copy_path, off, hexs):
     return "printf '%s' | dd of=%s bs=1 seek=%d conv=notrunc 2>/dev/null" % (esc, copy_path, off)
 
 
-# ---------------------------------------------------------------- 换构建的符号重定位
+# ---------------------------------------------------------------- Symbol relocation across builds
 
-LAYOUT = "/home/tesla/car-menu/layout.json"   # 车机上缓存：{gid: {"sz": {...}, "n": int, "map": {key: {"off","old"}}}}
-_LAYOUT = None                         # 本进程缓存
+LAYOUT = "/home/tesla/car-menu/layout.json"   # cached on the head unit:{gid: {"sz": {...}, "n": int, "map": {key: {"off","old"}}}}
+_LAYOUT = None                         # this process's cache
 
 
 def _load_layout():
@@ -213,7 +213,7 @@ def _invalidate_layout():
 
 
 def _persist_pairs():
-    """持久副本校验用的 (原厂库, 副本) 列表（CG/CV/CU 三份共享副本）。"""
+    """(factory library, copy) list for persistent-copy verification (the three shared CG/CV/CU copies)."""
     return [(f["path"], f["copy"]) for f in FILES.values()]
 
 
@@ -222,10 +222,10 @@ def _pkey(p):
 
 
 def _bytes_match_target(old, target):
-    """缓存的 old 是否其实是某个目标补丁字节（相同，或为更长目标的完整前缀）。
+    """Whether the cached old is actually some target patch byte string (identical, or a full prefix of a longer target).
 
-    同符号条目若在旧构建上长度不同（如 4B b001c390 vs 5B b001c39090），
-    较短目标读到的 old 可能只是较长目标的前缀，单看自身 new 发现不了。
+    If same-symbol entries differ in length on an old build (e.g. 4B b001c390 vs 5B b001c39090),
+    the old read for the shorter target may just be a prefix of the longer target, which its own new alone cannot reveal.
     """
     old = (old or "").lower()
     target = (target or "").lower()
@@ -238,7 +238,7 @@ def _bytes_match_target(old, target):
 
 
 def _entry_same_site(a, b):
-    """两条补丁是否指向同一函数/同一段地址（同 var 且同符号或地址区间重叠）。"""
+    """Whether two patches point at the same function / address range (same var and same symbol, or overlapping address ranges)."""
     if a.get("var") != b.get("var"):
         return False
     if a.get("sym") and b.get("sym") and a["sym"] == b["sym"]:
@@ -250,14 +250,14 @@ def _entry_same_site(a, b):
 
 
 def _entry_conflict(a, b):
-    """同站点但目标字节不同（含不等长/异字节）→ 冲突，不能叠加或互相覆盖。"""
+    """Same site but different target bytes (including different length / different bytes) -> conflict; they cannot stack or overwrite each other."""
     if not _entry_same_site(a, b):
         return False
     return (a.get("new") or "").lower() != (b.get("new") or "").lower()
 
 
 def _site_other_entries(gid, p, profile=None):
-    """其它库补丁组里与 p 同站点的生效条目（含 layout 入口改写后的目标）。"""
+    """Effective entries in other library patch groups at the same site as p (including targets after layout entry rewriting)."""
     lay = _layout()
     for other in GROUPS:
         oid = other["id"]
@@ -278,7 +278,7 @@ def _site_other_entries(gid, p, profile=None):
 
 
 def _conflicting_other_entry(gid, p, profile=None):
-    """返回 (other_gid, other_entry) 若 p 与其它组同站点且目标字节不同。"""
+    """Return (other_gid, other_entry) if p shares a site with another group but has different target bytes."""
     for oid, q in _site_other_entries(gid, p, profile):
         if _entry_conflict(p, q):
             return oid, q
@@ -286,7 +286,7 @@ def _conflicting_other_entry(gid, p, profile=None):
 
 
 def _old_is_patched(gid, p, old, profile=None):
-    """读到的字节是否已是本条目或其它同站点条目的目标补丁字节。"""
+    """Whether the bytes read are already the target patch bytes of this entry or another same-site entry."""
     if _bytes_match_target(old, p.get("new")):
         return True
     for _oid, q in _site_other_entries(gid, p, profile):
@@ -296,7 +296,7 @@ def _old_is_patched(gid, p, old, profile=None):
 
 
 def _hit_poisoned(p, hit, profile=None, gid=None):
-    """layout.json 里记的旧字节是否其实是补丁目标字节（被本组或其它组先打过）。"""
+    """Whether the old bytes recorded in layout.json are actually patch target bytes (already patched by this or another group)."""
     old = (hit.get("old") or "").lower()
     if not old:
         return True
@@ -306,7 +306,7 @@ def _hit_poisoned(p, hit, profile=None, gid=None):
         target = ((e or p).get("new") or "")
     if _bytes_match_target(old, target):
         return True
-    # 同符号/同地址的其它组目标（包括长度/字节不同的冲突目标）也视为毒化
+    # Other groups' targets at the same symbol/address (including conflicting targets with different length/bytes) also count as poisoning
     for _oid, q in _site_other_entries(gid, p, profile):
         if _bytes_match_target(old, q.get("new")):
             return True
@@ -314,7 +314,7 @@ def _hit_poisoned(p, hit, profile=None, gid=None):
 
 
 def _layout_poisoned(gid, entry, profile=None):
-    """本组缓存是否有 old == 目标 new 的条目（被本组或其它组先打补丁时可能毒化）。"""
+    """Whether this group's cache has an entry with old == target new (possibly poisoned by an earlier patch from this or another group)."""
     m = (entry or {}).get("map") or {}
     for p in BY_ID[gid]["patches"]:
         hit = m.get(_pkey(p))
@@ -324,10 +324,10 @@ def _layout_poisoned(gid, entry, profile=None):
 
 
 def _known_old_for(gid, all_lay, var, off, target, want_len, profile=None, sym=None):
-    """从其它组已知条目找回原厂 old 字节，防止把已打补丁的副本字节当成 old 落盘。
+    """Recover the factory old bytes from other groups' known entries, so already-patched copy bytes are not persisted as old.
 
-    除「同偏移同目标」外，也覆盖同符号但目标字节/长度不同的冲突场景：
-    同函数上的另一组条目仍能给出该入口的原厂旧字节。
+    Besides 'same offset, same target', also covers the conflict case of same symbol but different target bytes/length:
+    another group's entry on the same function can still give that entry point's factory old bytes.
     """
     target = (target or "").lower()
     for other in GROUPS:
@@ -357,10 +357,10 @@ def _known_old_for(gid, all_lay, var, off, target, want_len, profile=None, sym=N
 
 
 def _eff_patches(gid, profile=None):
-    """本组当前构建实际生效的补丁表。
+    """This group's patch table actually in effect on the current build.
 
-    - 先按构建 profile 应用 per_build 覆盖 / 跳过条目；
-    - 再用 layout.json 里记的符号重定位结果（换构建时按 .dynsym 定位的函数入口）。
+    - first apply per_build overrides / skipped entries per build profile;
+    - then use the symbol-relocation results recorded in layout.json (function entries located via .dynsym after a build change).
     """
     g = BY_ID[gid]
     m = ((_layout().get(gid) or {}).get("map") or {})
@@ -374,7 +374,7 @@ def _eff_patches(gid, profile=None):
             e["off"] = int(hit["off"])
             e["old"] = hit["old"]
             if hit.get("new"):
-                # 入口式重定位（原条目是函数体内的指令补丁，换构建后改成「函数入口直接 ret」）
+                # Entry-style relocation (the original entry patches an instruction inside the function body; after a build change it becomes 'ret right at the function entry')
                 e["new"] = hit["new"]
             e["reloc"] = True
         out.append(e)
@@ -382,9 +382,9 @@ def _eff_patches(gid, profile=None):
 
 
 def _skipped_entries(gid, profile=None):
-    """本组在当前构建下安全跳过的条目列表。
+    """List of this group's entries safely skipped on the current build.
 
-    only_builds 未覆盖当前构建的条目属于「本构建不存在该补充项」，不计入安全跳过。
+    Entries whose only_builds does not cover the current build are 'this supplement does not exist on this build' and do not count as safely skipped.
     """
     g = BY_ID[gid]
     prof = profile or _PROFILE
@@ -401,14 +401,14 @@ def _skipped_entries(gid, profile=None):
 
 
 def _total_for_build(g, profile=None):
-    """本构建下本组条目总数（扣除 only_builds 不含当前构建的条目）。"""
+    """Total entries of this group on this build (excluding entries whose only_builds lacks the current build)."""
     prof = profile or _PROFILE
     return sum(1 for p in g["patches"]
                if not (p.get("only_builds") and prof not in p["only_builds"]))
 
 
 def _skipped_summary(skipped, with_reason=False, limit=0):
-    """按首次出现顺序合并同 sub 的跳过项（重复项附 ×N），避免长文案重复并被截断。"""
+    """Merge skipped items with the same sub in first-appearance order (duplicates get a xN suffix), avoiding repeated long text being truncated."""
     order = []
     counts = {}
     reasons = {}
@@ -423,20 +423,20 @@ def _skipped_summary(skipped, with_reason=False, limit=0):
             reasons[sub] = x.get("reason", "")
     parts = []
     for sub in order:
-        label = sub + (" ×%d" % counts[sub] if counts[sub] > 1 else "")
+        label = sub + (" x%d" % counts[sub] if counts[sub] > 1 else "")
         if with_reason:
-            parts.append("%s（%s）" % (label, reasons[sub]))
+            parts.append("%s (%s)" % (label, reasons[sub]))
         else:
             parts.append(label)
-    s = "；".join(parts)
+    s = "; ".join(parts)
     return s[:limit] if limit else s
 
 
 def _entry_shared(a, b):
-    """两条补丁是否指向同一处、同一目标字节（跨组共用，可幂等叠加）。
+    """Whether two patches point at the same place with the same target bytes (shared across groups, can stack idempotently).
 
-    同一导出符号的条目即使还没重定位（偏移不同）也视为共用；无符号条目按
-    var + off + 长度 + old/new 判定。
+    Entries for the same exported symbol count as shared even before relocation (different offsets); symbol-less entries are judged by
+    var + off + length + old/new.
     """
     if a["var"] != b["var"]:
         return False
@@ -451,7 +451,7 @@ def _entry_shared(a, b):
 
 
 def _entry_shared_with_other(gid, p, exclude_off=False):
-    """本组条目是否与其它库补丁组共用（同位置同目标字节）。"""
+    """Whether this group's entry is shared with other library patch groups (same position, same target bytes)."""
     for other in GROUPS:
         oid = other["id"]
         if oid == gid or KINDS.get(oid) != "lib":
@@ -463,9 +463,9 @@ def _entry_shared_with_other(gid, p, exclude_off=False):
 
 
 def _group_vars(gid, profile=None):
-    """本组在指定构建下可能涉及的库（基础条目 + 该构建 per_build 覆盖里出现的 var）。
+    """Libraries this group may touch on the given build (base entries + vars appearing in that build's per_build overrides).
 
-    profile="*" 返回所有构建的并集（用于换构建时识别 profile）。
+    profile='*' returns the union over all builds (used to detect the profile after a build change).
     """
     prof = _PROFILE if profile is None else profile
     out = set()
@@ -483,7 +483,7 @@ def _group_vars(gid, profile=None):
 
 
 def _enabled_groups_state():
-    """读取 /home/tesla/.trs_state.json 里记录的已启用组（失败返回空集）。"""
+    """Read the enabled groups recorded in /home/tesla/.trs_state.json (empty set on failure)."""
     try:
         import trs_state
         g = trs_state.get().get("groups") or []
@@ -495,16 +495,16 @@ def _enabled_groups_state():
 
 
 def _unique_entry_indices(gid, eff=None):
-    """该组不与任何其它组共享的独有条目下标。"""
+    """Indexes of this group's unique entries, shared with no other group."""
     eff = eff if eff is not None else _eff_patches(gid)
     return [i for i, q in enumerate(eff) if not _entry_shared_with_other(gid, q)]
 
 
 def _other_engaged(other_gid, d):
-    """其它组是否有自己的独有条目处于已打补丁状态（与 _classify 语义一致）。
+    """Whether another group has its own unique entries in patched state (same semantics as _classify).
 
-    跨组共享字节无法区分是谁打的，不能当作该组自身已启用的证据；
-    只有独有条目为 new 才能证明该组正在生效。
+    Cross-group shared bytes cannot show who patched them, so they are not evidence that group itself is enabled;
+    only unique entries being new proves the group is in effect.
     """
     eff = _eff_patches(other_gid)
     for i in _unique_entry_indices(other_gid, eff):
@@ -527,13 +527,13 @@ def _all_entries_new(gid, d):
 
 
 def _other_uses_shared(other_gid, d, enabled_groups):
-    """其它组是否仍需要与本次回滚共用的一处字节。
+    """Whether another group still needs a byte shared with this revert.
 
-    - 一般组（有独有条目）：只看它自己的独有条目是否已打补丁（new），
-      不会被第三组写入的跨组共享字节误触发；
-    - 纯并集组（有效条目全部与其它组共用，例如历史重复组）：
-      字节层面无法区分是谁打的，必须 trs_state 明确记录该组已启用且磁盘上
-      该组全部有效条目均为 new 才认为它在用，防止过期 .trs_state.json 误拦回滚。
+    - normal group (has unique entries): only check whether its own unique entries are patched (new),
+      so cross-group shared bytes written by a third group cannot false-trigger it;
+    - pure-union group (all effective entries shared with other groups, e.g. a legacy duplicate group):
+      bytes alone cannot show who patched them, so trs_state must explicitly record the group as enabled and on disk
+      all of the group's effective entries must be new before it counts as in use, so a stale .trs_state.json cannot wrongly block a revert.
     """
     eff = _eff_patches(other_gid)
     if not eff:
@@ -544,9 +544,9 @@ def _other_uses_shared(other_gid, d, enabled_groups):
 
 
 def _file_sizes(vars_):
-    # 原厂库优先：未挂载时以原厂库尺寸为准（/home 持久副本可能是旧固件留下的陈旧副本，
-    # 不能拿它的尺寸识别构建）；已挂载时 stat 原路径同样看到挂载后的副本。
-    # 原厂文件读不到时才退回副本尺寸（副本还没建时也能识别构建）。
+    # Factory library first: when not mounted, trust the factory library's size (the /home persistent copy may be a stale copy left by old firmware,
+    # so its size must not be used to detect the build); when mounted, stat on the original path sees the mounted copy anyway.
+    # Only fall back to copy sizes when the factory file is unreadable (build can still be detected before copies exist).
     cmd = "; ".join("printf '%%s %%s\\n' %s \"$(stat -c %%s %s 2>/dev/null || stat -c %%s %s 2>/dev/null)\""
                     % (v, FILES[v]["path"], FILES[v]["copy"])
                     for v in vars_)
@@ -560,10 +560,10 @@ def _file_sizes(vars_):
 
 
 def _ensure_layout(gid, vars_, force=False):
-    """内置偏移对不上时，按 `.dynsym` 重定位带 sym 的条目并把结果缓存到 layout.json。
+    """When built-in offsets do not match, relocate sym-bearing entries via `.dynsym` and cache the result in layout.json.
 
-    返回 (relocated_count, notes)。不动文件内容（只定位），真正的核对在 _probe 之后。
-    force=True：忽略 layout.json 里的旧缓存重算（缓存过期，如固件又换回去了）。
+    Return (relocated_count, notes). Does not touch file contents (locate only); the real check happens after _probe.
+    force=True: ignore the old cache in layout.json and recompute (stale cache, e.g. firmware changed back).
     """
     global _PROFILE
     g = BY_ID[gid]
@@ -601,39 +601,39 @@ def _ensure_layout(gid, vars_, force=False):
             continue
         entry_new = e.get("entry_new")
         if entry_new:
-            # 函数体内的指令补丁（如 otahide 的 3 处状态表达式）在新构建上按原偏移找不到；
-            # 但函数本身有导出符号 → 改到函数入口直接 ret（等价于「这个更新就永远不发生」）。
-            # 内置偏移本来就能对上时仍用内置的指令级补丁，别改行为。
+            # Instruction patches inside a function body (e.g. otahide's 3 status expressions) cannot be found at the original offsets on a new build;
+            # but the function itself has an exported symbol -> switch to ret right at the function entry (equivalent to 'this update simply never happens').
+            # When the built-in offsets already match, keep the built-in instruction-level patch; do not change behavior.
             aoff = mcu_mod._rd(copy, e["off"], len(e["old"]) // 2)
             if aoff is not None and aoff.hex() in (e["old"].lower(), e["new"].lower()):
                 continue
             n = len(entry_new) // 2
             old = (r["old"] or "")[:n * 2]
             if len(old) != n * 2:
-                notes.append("%s: 入口字节不够长" % sym)
+                notes.append("%s: entry bytes too short" % sym)
                 continue
             tmp_e = dict(e)
             tmp_e["new"] = entry_new
             if _old_is_patched(gid, tmp_e, old, prof):
                 rec = _known_old_for(gid, all_lay, var, r["off"], entry_new, n * 2, prof, sym=sym)
                 if not rec:
-                    notes.append("%s: 副本已是目标/冲突补丁字节（可能被其它组打过），未缓存该入口旧字节" % sym)
+                    notes.append("%s: copy already holds target/conflicting patch bytes (possibly patched by another group); entry old bytes not cached" % sym)
                     continue
                 old = rec
             m[_pkey(p)] = {"off": r["off"], "old": old, "new": entry_new}
             continue
         raw_old = (r["old"] or "")
-        # 只接受入口字节足够覆盖本条的 old（_probe 只读 len(new) 字节做比对，
-        # 读短了会永不匹配；同组不同条目 old 长度不同，按本条需要校验）
+        # Only accept entry bytes long enough to cover this entry's old (_probe reads only len(new) bytes to compare,
+        # reading short would never match; entries in one group have different old lengths, so validate per entry)
         if len(raw_old) < len(e["old"]):
-            notes.append("%s: 入口字节不够长（需 %d 字节，实得 %d）"
+            notes.append("%s: entry bytes too short (need %d bytes, got %d)"
                          % (sym, len(e["old"]) // 2, len(raw_old) // 2))
             continue
         old = raw_old[:len(e["old"])]
         if _old_is_patched(gid, e, old, prof):
             rec = _known_old_for(gid, all_lay, var, r["off"], e["new"], len(e["old"]), prof, sym=sym)
             if not rec:
-                notes.append("%s: 副本已是目标/冲突补丁字节（可能被其它组打过），未缓存旧字节" % sym)
+                notes.append("%s: copy already holds target/conflicting patch bytes (possibly patched by another group); old bytes not cached" % sym)
                 continue
             old = rec
         m[_pkey(p)] = {"off": r["off"], "old": old}
@@ -643,12 +643,12 @@ def _ensure_layout(gid, vars_, force=False):
 
 
 def _reloc_if_unknown(ids, d):
-    """内置偏移对不上（换构建）且 layout 缓存丢失时，按 .dynsym 补算重定位。
+    """When built-in offsets do not match (build changed) and the layout cache is lost, recompute relocation via .dynsym.
 
-    layout.json 在车机 /home/tesla/car-menu（/home 持久分区）。丢了以后
-    `_eff_patches` 只剩内置偏移 → status 全显示 unknown、revert 认不出已打过的
-    字节。所以看到 unknown 就对带 sym 的组强制重算（.dynsym 有进程内缓存，很快），
-    然后重探一次。返回 (d, notes)。
+    layout.json lives in /home/tesla/car-menu on the head unit (persistent /home partition). Once lost,
+    `_eff_patches` has only built-in offsets left -> status shows unknown everywhere and revert cannot recognize already-patched
+    bytes. So on seeing unknown, force-recompute for sym-bearing groups (.dynsym is cached in-process, fast),
+    then probe again. Return (d, notes).
     """
     lay = _layout()
     todo = []
@@ -656,7 +656,7 @@ def _reloc_if_unknown(ids, d):
         if KINDS[gid] != "lib":
             continue
         g = BY_ID[gid]
-        # 用 _eff_patches：per_build（fsd-cn）里的 sym 也要能触发重定位
+        # Use _eff_patches: syms in per_build (fsd-cn) must also be able to trigger relocation
         if not any(p.get("sym") for p in _eff_patches(gid)):
             continue
         cur = lay.get(gid) or {}
@@ -665,12 +665,12 @@ def _reloc_if_unknown(ids, d):
             continue
         vars_ = _group_vars(gid)
         cur_sz = {v: d["sz"][v] for v in vars_ if d["sz"].get(v)}
-        # 副本还没建齐（stat 读不到尺寸）时不重定位：否则 _ensure_layout 会落一个
-        # sz 为空的缓存，把后续真正的重定位锁死
+        # Do not relocate while copies are not all built yet (stat cannot read sizes): otherwise _ensure_layout would persist a
+        # cache with empty sz and lock out the real relocation later
         if len(cur_sz) != len(vars_):
             continue
-        # 只有「缓存缺失」或「本组各库尺寸和现在对不上（换了构建）」才重算；
-        # 缓存有效时 unknown 说明真的是别的构建/被改过，别每次 status 都重算拖时间
+        # Only recompute when 'cache missing' or 'this group's library sizes no longer match now (build changed)';
+        # with a valid cache, unknown really means a different build / tampering; do not recompute on every status and waste time
         if not cur or cur.get("sz") != cur_sz or poisoned:
             todo.append(gid)
     if not todo:
@@ -679,21 +679,21 @@ def _reloc_if_unknown(ids, d):
     for gid in todo:
         vars_ = _group_vars(gid)
         n, nt = _ensure_layout(gid, vars_, force=True)
-        notes.append("%s: 重定位 %d 处%s" % (gid, n, ("；" + "；".join(nt[:2])) if nt else ""))
+        notes.append("%s: relocated %d site(s)%s" % (gid, n, ("; " + "; ".join(nt[:2])) if nt else ""))
     d2, _ = _probe(ids)
     return (d2 if d2 is not None else d), notes
 
 
-# ---------------------------------------------------------------- 探测（一次 ssh 拿全）
+# ---------------------------------------------------------------- Probe (fetch everything in one ssh)
 
 def _probe(ids, _cleanup_rounds=0, profile=None):
-    """一次 ssh 取回所有组需要的字节与挂载状态。返回 (dict, err)。
+    """Fetch the bytes and mount state all groups need in one ssh. Return (dict, err).
 
-    同时带回归一化校验所需的信息（原厂库 size:mtime 指纹、orig_meta.json、
-    旧路径 /var/car-menu 残留/挂载）：发现陈旧副本（跨固件 OTA）或旧路径残留时
-    先清理/重建再重探一次，避免在旧固件副本字节上误报状态。
-    另外按尺寸识别构建 profile（原版 / fsd-cn）：识别结果与本次取 BT 字节时用的
-    不同时按新 profile 重探一次，避免 d["bt"] 与 _PROFILE 错位。
+    Also brings back what normalization checks need (factory library size:mtime fingerprints, orig_meta.json,
+    old-path /var/car-menu leftovers/mounts): on finding stale copies (cross-firmware OTA) or old-path leftovers,
+    clean up / rebuild first, then probe again, so status is not misreported from old-firmware copy bytes.
+    Also detects the build profile by size (stock / fsd-cn): if the detected profile differs from the one used to fetch BT bytes this time,
+    probe again under the new profile, so d['bt'] and _PROFILE do not get out of sync.
     """
     global _LAYOUT
     global _PROFILE
@@ -741,7 +741,7 @@ def _probe(ids, _cleanup_rounds=0, profile=None):
     lines.append("echo __E__")
     ok, o, e = ssh_ok("; ".join(lines), timeout=120)
     if not ok or "__B__" not in o:
-        return None, (e or "无输出")
+        return None, (e or "no output")
     body = o.split("__B__", 1)[1].split("__E__", 1)[0]
     meta_txt = ""
     if "__MB__" in body and "__ME__" in body:
@@ -807,15 +807,15 @@ def _probe(ids, _cleanup_rounds=0, profile=None):
                     stale_info, d["meta"], (LAYOUT, mcu_mod.GUI_GUARD, mcu_mod.NOFLASH_OFF))
                 _LAYOUT = None
                 mcu_mod._DYN_CACHE.clear()
-            # 清理后重新探测（旧挂载/陈旧副本已清掉）
+            # Probe again after cleanup (old mounts / stale copies cleared)
             return _probe(ids, _cleanup_rounds=_cleanup_rounds + 1)
 
-    # 构建识别：原厂库优先、副本还没建时用原厂库尺寸；若识别出的 profile 与本次
-    # 取 BT 字节时用的不同（例如刚重启、调用方没先 _refresh_profile），BT 的偏移/索引
-    # 已按旧 profile 生成，必须按新 profile 重探一次，避免 d["bt"] 与 _PROFILE 错位
+    # Build detection: factory library first, factory sizes while copies do not exist yet; if the detected profile differs from the one used
+    # to fetch BT bytes this time (e.g. just rebooted, caller did not _refresh_profile first), BT offsets/indexes
+    # were generated under the old profile, so probe again under the new profile to keep d['bt'] and _PROFILE in sync
     sizes = {}
     for var in vars_:
-        # 原厂库尺寸优先（/home 副本可能是旧固件留下的陈旧副本，不能拿它的尺寸认构建）
+        # Factory library sizes first (the /home copy may be a stale copy from old firmware; its size must not identify the build)
         val = d["og"].get(var) or d["sz"].get(var) or ""
         if val:
             sizes[var] = val
@@ -830,11 +830,11 @@ def _probe(ids, _cleanup_rounds=0, profile=None):
 def _classify(g, d, enabled_groups=None):
     """off / on / staged / partial / unknown
 
-    跨组共享同一条目时，磁盘字节不能单独证明本组已应用：
-    - 有独有条目的组：独有条目全 old 即 off（共享字节是别的组打的，不误报）；
-      独有条目全 new 且共享条目也全 new 才算 on；
-    - 纯并集组（全部条目与其它组共享）：必须
-      trs_state 记录本组已启用且全部条目为 new 才算 on/partial，否则按 off 处理。
+    When an entry is shared across groups, disk bytes alone cannot prove this group is applied:
+    - group with unique entries: all unique entries old means off (shared bytes were patched by another group; no false report);
+      all unique entries new and shared entries all new is required for on;
+    - pure-union group (all entries shared with other groups): requires
+      trs_state recording this group as enabled and all entries new to count as on/partial, otherwise treated as off.
     """
     gid = g["id"]
     pats = _eff_patches(gid)
@@ -880,7 +880,7 @@ def _state_lib(gid, d, enabled_groups=None):
         st = "staged"
     out = {"state": st, "patches": len(eff), "total_patches": _total_for_build(g),
            "vars": vars_, "mounted": mounted,
-           "xpin_off": d.get("xpin") in ("0", "NA")}  # NA = 无 xpin 模块，等同已关
+           "xpin_off": d.get("xpin") in ("0", "NA")}  # NA = no xpin module, equivalent to off
     if skipped:
         out["skipped"] = skipped
     return out
@@ -906,19 +906,19 @@ def _state_noelon(d):
 
 def status(ids):
     if not tunnel_up():
-        return {"ok": False, "msg": "SSH 隧道未连通（先做① U 盘 Root，再启动服务）"}
+        return {"ok": False, "msg": "SSH tunnel not connected (do step 1, USB-drive Root, first, then start the service)"}
     lib_vars = sorted({v for i in ids if KINDS[i] == "lib" for v in _group_vars(i, "*")})
     if lib_vars:
         _refresh_profile(lib_vars)
     d, err = _probe(ids)
     if d is None:
-        return {"ok": False, "msg": "读取车机状态失败：%s" % err}
-    d, rnotes = _reloc_if_unknown(ids, d)   # layout 缓存丢了（换构建）→ 补算
+        return {"ok": False, "msg": "Failed to read head-unit state: %s" % err}
+    d, rnotes = _reloc_if_unknown(ids, d)   # layout cache lost (build changed) -> recompute
     lib_ids = [i for i in ids if KINDS[i] == "lib"]
     miss = []
     for var in sorted({v for i in lib_ids for v in _group_vars(i)}):
         if d["og"].get(var) in (None, "", "0"):
-            miss.append("找不到 %s" % FILES[var]["path"])
+            miss.append("Cannot find %s" % FILES[var]["path"])
     out = {"ok": True, "xpin_off": d.get("xpin") in ("0", "NA"), "missing": miss, "groups": {}}
     enabled_groups = None
     for gid in lib_ids:
@@ -935,13 +935,13 @@ def status(ids):
         if n:
             reloc[gid] = n
     if reloc:
-        out["relocated"] = reloc  # 换构建：本组按 .dynsym 重定位过的条目数
+        out["relocated"] = reloc  # build changed: number of this group's entries relocated via .dynsym
     if rnotes:
         out["reloc_notes"] = rnotes
     return out
 
 
-# ---------------------------------------------------------------- 启用（库组）
+# ---------------------------------------------------------------- Enable (library group)
 
 def apply_lib(gid, restart=True):
     g = BY_ID[gid]
@@ -956,69 +956,69 @@ def apply_lib(gid, restart=True):
         summon = guard.get("groups", {}).get("summon", {}) if guard.get("ok") else {}
         if summon.get("state") != "on" or not summon.get("mounted"):
             return {"ok": False,
-                    "msg": "自动换挡未启用：请先启用并确认 summon‘配置变化不自动重启’补丁已挂载",
-                    "steps": [{"step": "summon 重启保护预检", "ok": False,
+                    "msg": "Auto-shift not enabled: first enable and confirm the summon 'no auto-restart on config change' patch is mounted",
+                    "steps": [{"step": "summon restart-protection precheck", "ok": False,
                                "detail": "state=%s mounted=%s" % (summon.get("state"), summon.get("mounted"))}],
                     "services": []}
 
     def _svcs():
         return sorted({FILES[v]["svc"] for v in mounted_vars})
 
-    # 先刷新构建 profile 并核对是否有可应用条目：整组安全跳过（如 fsd-cn 的 summon）
-    # 时立即返回，不关 xpin、不复制几十 MB 副本，避免留下孤儿 lib*.patch
+    # First refresh the build profile and check for applicable entries: if the whole group is safely skipped (e.g. summon on fsd-cn),
+    # return immediately; do not turn off xpin or copy tens of MB of copies, avoiding orphan lib*.patch files
     _refresh_profile(_group_vars(gid, "*"))
     vars_ = _group_vars(gid)
     pats = _eff_patches(gid)
     skipped = _skipped_entries(gid)
     if not pats:
         if skipped:
-            steps.append({"step": "本构建安全跳过 %d 项" % len(skipped), "ok": True,
+            steps.append({"step": "Safely skipped %d item(s) on this build" % len(skipped), "ok": True,
                           "detail": _skipped_summary(skipped, with_reason=True, limit=300)})
         return {"ok": False, "all_skipped": True, "steps": steps, "skipped": skipped,
-                "msg": "本构建下本组没有可应用的补丁条目（全部安全跳过），已中止"}
+                "msg": "This group has no applicable patch entries on this build (all safely skipped); aborted"}
 
     ok, det, _skipped = mcu_mod.xpin_off()
-    steps.append({"step": "关闭 xpin", "ok": ok, "detail": det})
+    steps.append({"step": "Turn off xpin", "ok": ok, "detail": det})
     if not ok:
-        return {"ok": False, "msg": "关闭 xpin 失败：%s" % det, "steps": steps, "services": []}
+        return {"ok": False, "msg": "Failed to turn off xpin: %s" % det, "steps": steps, "services": []}
 
-    # 安全时机：清旧 /var/car-menu + 校验 /home 持久副本与当前 /usr 固件同源
-    # （OTA 升级后旧固件副本不能复用，否则会把旧 .so 覆盖到新固件上）
+    # Safe moment: clear old /var/car-menu + verify /home persistent copies match the current /usr firmware
+    # (after an OTA upgrade, old-firmware copies must not be reused, or an old .so would overlay the new firmware)
     lg = mcu_mod.legacy_cleanup()
     if lg.get("mounts") or lg.get("removed") or not lg.get("ok"):
-        steps.append({"step": "清理旧路径 /var/car-menu", "ok": bool(lg.get("ok")),
+        steps.append({"step": "Clean up old path /var/car-menu", "ok": bool(lg.get("ok")),
                       "detail": lg.get("detail") or ""})
         if not lg.get("ok"):
-            return {"ok": False, "msg": "清理旧路径 /var/car-menu 失败：%s"
+            return {"ok": False, "msg": "Failed to clean up old path /var/car-menu: %s"
                     % (lg.get("detail") or ""), "steps": steps, "services": []}
     sc = mcu_mod.sync_copies(_persist_pairs(),
                              (LAYOUT, mcu_mod.GUI_GUARD, mcu_mod.NOFLASH_OFF))
     if sc.get("stale"):
-        steps.append({"step": "清理陈旧的库补丁副本（固件已变，按当前原厂库重建）",
+        steps.append({"step": "Clean up stale library patch copies (firmware changed; rebuild from current factory libraries)",
                       "ok": bool(sc.get("ok")), "detail": sc.get("detail") or ""})
         if not sc.get("ok"):
-            return {"ok": False, "msg": "清理陈旧副本失败：%s"
+            return {"ok": False, "msg": "Failed to clean up stale copies: %s"
                     % (sc.get("detail") or ""), "steps": steps, "services": []}
         _invalidate_layout()
         mcu_mod._DYN_CACHE.clear()
 
-    # 副本不存在才从原版复制（之后一直复用同一份，六组叠加）
+    # Copy from stock only if the copy does not exist (the same copy is reused afterwards, six groups stacking)
     ens = ["mkdir -p /home/tesla/car-menu"]
     for var in vars_:
         f = FILES[var]
         ens.append("[ -f %s ] || { cp -f %s %s && chmod 644 %s; }"
                    % (f["copy"], f["path"], f["copy"], f["copy"]))
     ok, o, e = ssh_ok("; ".join(ens), timeout=180)
-    steps.append({"step": "准备副本（%s）" % " / ".join(vars_), "ok": ok,
+    steps.append({"step": "Prepare copies (%s)" % " / ".join(vars_), "ok": ok,
                   "detail": (o or e).strip()[:200]})
     if not ok:
-        return {"ok": False, "msg": "复制副本失败：%s" % e, "steps": steps, "services": []}
+        return {"ok": False, "msg": "Failed to copy copies: %s" % e, "steps": steps, "services": []}
     mcu_mod.record_copy_meta(sc)
 
-    # 逐处核对：必须是「原版」或「已打过」之一；对不上说明换构建 → 按 .dynsym 重定位后再核对
+    # Check each site: must be either 'stock' or 'already patched'; a mismatch means the build changed -> relocate via .dynsym and check again
     d, err = _probe([gid])
     if d is None:
-        return {"ok": False, "msg": "读取副本失败：%s" % err, "steps": steps, "services": []}
+        return {"ok": False, "msg": "Failed to read copies: %s" % err, "steps": steps, "services": []}
     pats = _eff_patches(gid)
     skipped = _skipped_entries(gid)
 
@@ -1027,14 +1027,14 @@ def apply_lib(gid, restart=True):
         for i, p in enumerate(ps):
             cur = (d["bt"].get("%s_%d" % (gid, i)) or "").lower()
             if cur != p["old"].lower() and cur != p["new"].lower():
-                out.append("%s@%d 期望 %s 或 %s，实得 %s"
-                           % (p["var"], p["off"], p["old"], p["new"], cur or "空"))
+                out.append("%s@%d expected %s or %s, got %s"
+                           % (p["var"], p["off"], p["old"], p["new"], cur or "empty"))
         return out
 
     bad = _bad(pats)
     if bad and any(p.get("sym") for p in pats):
-        # 内置偏移对不上：可能换构建（fsd-cn），也可能上次的重定位缓存已过期
-        # （车机刷回原构建）→ 一律强制重算（.dynsym 已缓存，纯本地查询，很快）
+        # Built-in offsets do not match: either the build changed (fsd-cn) or the last relocation cache expired
+        # (head unit flashed back to the original build) -> always force-recompute (.dynsym is cached, purely local lookup, fast)
         nrel, notes = _ensure_layout(gid, vars_, force=True)
         pats = _eff_patches(gid)
         skipped = _skipped_entries(gid)
@@ -1042,42 +1042,42 @@ def apply_lib(gid, restart=True):
         if d_new is not None:
             d = d_new
         bad = _bad(pats)
-        steps.append({"step": "按 .dynsym 重定位（换构建）", "ok": not bad,
-                      "detail": "重定位 %d 处%s" % (nrel, ("；" + "；".join(notes[:2])) if notes else "")})
+        steps.append({"step": "Relocate via .dynsym (build changed)", "ok": not bad,
+                      "detail": "relocated %d site(s)%s" % (nrel, ("; " + "; ".join(notes[:2])) if notes else "")})
     if bad:
         nosym = sum(1 for p in pats if not p.get("sym"))
         return {"ok": False, "steps": steps,
-                "msg": ("有 %d 处字节与预期不符（固件版本不同）。本组 %d 处里 %d 处没有导出符号、"
-                        "无法按 .dynsym 重定位，这个构建仍需适配，已中止" % (len(bad), len(pats), nosym))
+                "msg": ("%d site(s) have unexpected bytes (different firmware version). Of this group's %d site(s), %d have no exported symbol and"
+                        "cannot be relocated via .dynsym; this build still needs adaptation; aborted" % (len(bad), len(pats), nosym))
                        if nosym else
-                       ("有 %d 处字节与预期不符，按 .dynsym 重定位后仍对不上，已中止" % len(bad)),
+                       ("%d site(s) have unexpected bytes and still do not match after .dynsym relocation; aborted" % len(bad)),
                 "services": [],
                 "checks": [{"id": k + 1, "expect": b, "got": "", "ok": False}
                            for k, b in enumerate(bad[:8])]}
 
     if not pats:
         return {"ok": False, "all_skipped": True, "steps": steps, "skipped": skipped,
-                "msg": "本构建下本组没有可应用的补丁条目（全部安全跳过），已中止"}
+                "msg": "This group has no applicable patch entries on this build (all safely skipped); aborted"}
     if skipped:
-        steps.append({"step": "本构建安全跳过 %d 项" % len(skipped), "ok": True,
+        steps.append({"step": "Safely skipped %d item(s) on this build" % len(skipped), "ok": True,
                       "detail": _skipped_summary(skipped, with_reason=True, limit=300)})
     conflicts = []
     for p in pats:
         hit = _conflicting_other_entry(gid, p, _PROFILE)
         if hit:
             oid, q = hit
-            conflicts.append("%s@%d（本组 %s vs %s 组 %s）"
+            conflicts.append("%s@%d (this group %s vs group %s %s)"
                              % (p["var"], p["off"], p["new"], oid, q.get("new")))
     if conflicts:
         return {"ok": False, "steps": steps,
-                "msg": "本组补丁与其它库补丁组存在同站点冲突（目标字节不同），为避免破坏指令流已中止："
-                       + "；".join(conflicts[:3])}
+                "msg": "This group's patches conflict at the same site with other library patch groups (different target bytes); aborted to avoid breaking the instruction stream: "
+                       + "; ".join(conflicts[:3])}
     cmds = [_hexdd(FILES[p["var"]]["copy"], p["off"], p["new"]) for p in pats]
     ok, o, e = ssh_ok(" && ".join(cmds), timeout=90)
-    steps.append({"step": "写入补丁（%d 处）" % len(pats), "ok": ok,
+    steps.append({"step": "Write patches (%d site(s))" % len(pats), "ok": ok,
                   "detail": (o or e).strip()[-200:]})
     if not ok:
-        return {"ok": False, "msg": "写补丁失败：%s" % e, "steps": steps, "services": []}
+        return {"ok": False, "msg": "Failed to write patches: %s" % e, "steps": steps, "services": []}
 
     d2, err2 = _probe([gid])
     checks = []
@@ -1087,30 +1087,30 @@ def apply_lib(gid, restart=True):
             checks.append({"id": i + 1, "expect": p["new"].lower(), "got": got,
                            "ok": got == p["new"].lower()})
     allok = bool(checks) and all(x["ok"] for x in checks)
-    steps.append({"step": "回读校验", "ok": allok,
-                  "detail": "%d/%d 处一致" % (sum(1 for x in checks if x["ok"]), len(checks))})
+    steps.append({"step": "Read-back verification", "ok": allok,
+                  "detail": "%d/%d site(s) match" % (sum(1 for x in checks if x["ok"]), len(checks))})
     if not allok:
-        return {"ok": False, "msg": "回读字节不符，已中止（未挂载）", "steps": steps,
+        return {"ok": False, "msg": "Read-back bytes do not match; aborted (not mounted)", "steps": steps,
                 "checks": checks, "services": []}
 
     if gid == "drivemodes":
         dv_ok, dv_detail = _autoshift_apply()
-        steps.append({"step": "启用自动 D/R 换挡 DataValue 并回读", "ok": dv_ok,
+        steps.append({"step": "Enable auto D/R shift DataValue and read back", "ok": dv_ok,
                       "detail": dv_detail})
         if not dv_ok:
             rollback = revert_lib(gid)
-            return {"ok": False, "msg": "自动换挡 DataValue 未生效，已回滚本组补丁",
+            return {"ok": False, "msg": "Auto-shift DataValue did not take effect; this group's patches reverted",
                     "steps": steps, "rollback": rollback, "services": []}
 
     for var in vars_:
         f = FILES[var]
-        # 同一份副本（同 inode）已挂着就不叠层；挂着别的来源（旧 /var/car-menu / 已重建副本）
-        # 先卸掉再切新副本；remount,bind,exec 失败回滚刚挂上的层（见 mcu_mod.mount_copy_cmd）
+        # If the same copy (same inode) is already mounted, do not stack another layer; if another source is mounted (old /var/car-menu / rebuilt copy),
+        # unmount it first, then switch to the new copy; if remount,bind,exec fails, roll back the layer just mounted (see mcu_mod.mount_copy_cmd)
         ok, o, e = ssh_ok(mcu_mod.mount_copy_cmd(f["path"], f["copy"]), timeout=90)
         steps.append({"step": "bind-mount %s" % var, "ok": ok and "mounted" in o,
                       "detail": (o or e).strip()})
         if not (ok and "mounted" in o):
-            return {"ok": False, "msg": "bind-mount 失败（xpin 未关或只读）：%s" % e,
+            return {"ok": False, "msg": "bind-mount failed (xpin not off, or read-only): %s" % e,
                     "steps": steps, "services": _svcs()}
         mounted_vars.append(var)
 
@@ -1119,24 +1119,24 @@ def apply_lib(gid, restart=True):
             ok, o, e = ssh_ok(("sv restart %s 2>/dev/null || sv start %s 2>/dev/null; " % (svc, svc)) +
                               mcu_mod._service_health_command(svc), timeout=90)
             healthy = ok and mcu_mod._service_is_running(o)
-            steps.append({"step": "重启 %s" % svc, "ok": healthy,
-                          "detail": (o or e).strip() or "服务未报告 run 状态"})
+            steps.append({"step": "Restart %s" % svc, "ok": healthy,
+                          "detail": (o or e).strip() or "service did not report run state"})
             if not healthy:
                 rollback = revert_lib(gid)
-                return {"ok": False, "msg": "%s 补丁后服务未稳定运行，已执行本组回滚" % svc,
+                return {"ok": False, "msg": "%s service not running stably after patching; this group reverted" % svc,
                         "steps": steps, "rollback": rollback, "services": _svcs()}
 
     _note_group(gid, True)
-    msg = "已启用「%s」。车机重启后挂载失效，需回本页重跑。" % TITLES[gid]
+    msg = "Enabled '%s'. Mounts are lost on head-unit reboot; come back to this page and re-run." % TITLES[gid]
     if skipped:
-        msg += " 本构建安全跳过 %d 项：%s" % (
+        msg += " Safely skipped %d item(s) on this build: %s" % (
             len(skipped), _skipped_summary(skipped))
     return {"ok": True, "msg": msg,
             "steps": steps, "checks": checks, "skipped": skipped,
             "services": _svcs()}
 
 
-# ---------------------------------------------------------------- 回滚（库组）
+# ---------------------------------------------------------------- Revert (library group)
 
 def revert_lib(gid):
     g = BY_ID[gid]
@@ -1145,16 +1145,16 @@ def revert_lib(gid):
     vars_ = _group_vars(gid)
     d, err = _probe([gid])
     if d is None:
-        return {"ok": False, "msg": "读取副本失败：%s" % err, "steps": steps}
-    d, rnotes = _reloc_if_unknown([gid], d)   # 换构建 + 缓存丢失 → 补算后再认字节
+        return {"ok": False, "msg": "Failed to read copies: %s" % err, "steps": steps}
+    d, rnotes = _reloc_if_unknown([gid], d)   # build changed + cache lost -> recompute before recognizing bytes
     if rnotes:
-        steps.append({"step": "按 .dynsym 重定位（换构建）", "ok": True, "detail": "；".join(rnotes)[:200]})
+        steps.append({"step": "Relocate via .dynsym (build changed)", "ok": True, "detail": "; ".join(rnotes)[:200]})
     skipped = _skipped_entries(gid)
     if skipped:
-        steps.append({"step": "本构建安全跳过 %d 项" % len(skipped), "ok": True,
+        steps.append({"step": "Safely skipped %d item(s) on this build" % len(skipped), "ok": True,
                       "detail": _skipped_summary(skipped, limit=200)})
 
-    # 其它组的状态先探测（用于判断共享字节是否仍被别的组需要）
+    # Probe other groups' state first (to judge whether shared bytes are still needed by another group)
     others = [x for x in ALL_IDS if KINDS[x] == "lib" and x != gid]
     d2, _ = _probe(others) if others else ({"bt": {}}, "")
     if d2 is None:
@@ -1168,9 +1168,9 @@ def revert_lib(gid):
         cur = (d["bt"].get("%s_%d" % (gid, i)) or "").lower()
         if cur != p["new"].lower():
             continue
-        # 跨组共用条目：只有「也共用这一处字节」的其它组才可能依赖它；
-        # 若该组还有自己的已打条目（它仍需要这处字节），保留不还原，
-        # 避免回滚 A 组时把 B 组的补丁一起抹掉
+        # Cross-group shared entry: only another group that 'also shares this byte' can depend on it;
+        # if that group still has its own patched entries (it still needs this byte), keep it unrestored,
+        # so reverting group A does not wipe group B's patch too
         shared_others = [oid for oid in others
                          if any(_entry_shared(p, q) for q in _eff_patches(oid))]
         if shared_others and any(_other_uses_shared(oid, d2, enabled_groups)
@@ -1180,32 +1180,32 @@ def revert_lib(gid):
         cmds.append(_hexdd(FILES[p["var"]]["copy"], p["off"], p["old"]))
     if cmds:
         ok, o, e = ssh_ok(" && ".join(cmds), timeout=90)
-        steps.append({"step": "还原原版字节（%d 处）" % len(cmds), "ok": ok,
+        steps.append({"step": "Restore stock bytes (%d site(s))" % len(cmds), "ok": ok,
                       "detail": (o or e).strip()[-200:]})
         if not ok:
-            return {"ok": False, "msg": "还原原版字节失败：%s" % (e or o), "steps": steps}
+            return {"ok": False, "msg": "Failed to restore stock bytes: %s" % (e or o), "steps": steps}
     else:
-        steps.append({"step": "还原原版字节", "ok": True,
-                      "detail": "已无本组独立补丁字节" if not kept else "无"})
+        steps.append({"step": "Restore stock bytes", "ok": True,
+                      "detail": "no independent patch bytes of this group remain" if not kept else "none"})
     if kept:
-        steps.append({"step": "保留共用补丁字节（%d 处）" % kept, "ok": True,
-                      "detail": "仍被其它库补丁组使用，未还原"})
+        steps.append({"step": "Keep shared patch bytes (%d site(s))" % kept, "ok": True,
+                      "detail": "still used by other library patch groups; not restored"})
 
-    # 还原写入后重新探测其它组：还原前的 d2 是旧字节，直接用来判 still 会恒为真，
-    # 导致仅启用本组时回滚后永远保留挂载、永不清理副本
+    # Re-probe other groups after the restore write: pre-restore d2 holds old bytes, and judging 'still' from it directly would always be true,
+    # so with only this group enabled, revert would keep the mount forever and never clean up the copy
     d_after = d2
     if cmds and others:
         d_after2, _ = _probe(others)
         if d_after2 is not None:
             d_after = d_after2
 
-    # 还有别的组在用这份副本 → 保留挂载；没有 → 卸挂载 + 删副本
-    gui_guard = mcu_mod.gui_guard_active()   # A 区哨兵回放的 GUI 守卫也在用 CG 副本
-    wf = mcu_mod.webcam_full_active()        # 「能力全放开」也在用 CG/CV 副本
+    # Another group still uses this copy -> keep the mount; none -> unmount + delete the copy
+    gui_guard = mcu_mod.gui_guard_active()   # the Zone A sentinel-replay GUI guard also uses the CG copy
+    wf = mcu_mod.webcam_full_active()        # 'full capability unlock' also uses the CG/CV copies
     for var in vars_:
         still = (var == "CG" and gui_guard) or (wf and var in ("CG", "CV"))
         for gid2 in others:
-            # 换构建（fsd-cn）时用 _eff_patches 取符号重定位后的真实偏移
+            # on a build change (fsd-cn), use _eff_patches for the real offsets after symbol relocation
             for i, p in enumerate(_eff_patches(gid2)):
                 if p["var"] != var:
                     continue
@@ -1214,38 +1214,38 @@ def revert_lib(gid):
                     still = True
         f = FILES[var]
         if still:
-            steps.append({"step": "保留 %s 挂载" % var, "ok": True,
-                          "detail": "还有其它组、A 区 GUI 守卫或摄像头全放开在用这份副本"})
+            steps.append({"step": "Keep %s mount" % var, "ok": True,
+                          "detail": "other groups, the Zone A GUI guard, or full camera unlock still use this copy"})
             continue
-        # 先停用这份库的服务（进程还映射着 → umount EBUSY），再逐层卸（含 -l 兜底）
+        # Stop the service using this library first (process still maps it -> umount EBUSY), then unmount layer by layer (with -l fallback)
         svcs_using = sorted({FILES[v]["svc"] for v in vars_})
         for _sv in svcs_using:
             ssh_ok("sv stop %s 2>/dev/null; sleep 1; echo stopped" % _sv, timeout=30)
         uok, udet = mcu_mod._umount_all(f["path"])
         ok, o, e = ssh_ok("rm -f %s; echo cleaned" % f["copy"], timeout=60)
-        steps.append({"step": "卸载并清理 %s" % var, "ok": uok and ok,
-                      "detail": ("%s；%s" % (udet, (o or e).strip()))[:200]})
+        steps.append({"step": "Unmount and clean up %s" % var, "ok": uok and ok,
+                      "detail": ("%s; %s" % (udet, (o or e).strip()))[:200]})
 
     if gid == "drivemodes":
         dv_ok, dv_detail = _autoshift_restore()
         if not dv_ok and "NO_AUTOSHIFT_BACKUP" not in dv_detail:
-            steps.append({"step": "恢复自动 D/R 换挡原始 DataValue", "ok": False,
+            steps.append({"step": "Restore original auto D/R shift DataValue", "ok": False,
                           "detail": dv_detail})
         elif dv_ok:
-            steps.append({"step": "恢复自动 D/R 换挡原始 DataValue", "ok": True,
+            steps.append({"step": "Restore original auto D/R shift DataValue", "ok": True,
                           "detail": dv_detail})
 
     for svc in sorted({FILES[v]["svc"] for v in vars_}):
         ok, o, e = ssh_ok(("sv restart %s 2>/dev/null || sv start %s 2>/dev/null; " % (svc, svc)) +
                           mcu_mod._service_health_command(svc), timeout=90)
         healthy = ok and mcu_mod._service_is_running(o)
-        steps.append({"step": "重启 %s" % svc, "ok": healthy,
-                      "detail": (o or e).strip() or "服务未报告稳定 run 状态"})
+        steps.append({"step": "Restart %s" % svc, "ok": healthy,
+                      "detail": (o or e).strip() or "service did not report stable run state"})
 
     _note_group(gid, False)
     bad_steps = [x for x in steps if not x.get("ok", False)]
-    return {"ok": not bad_steps, "msg": "已回滚「%s」" % TITLES[gid] if not bad_steps
-            else "补丁字节已回滚，但有步骤失败：%s" % ", ".join(x["step"] for x in bad_steps),
+    return {"ok": not bad_steps, "msg": "Reverted '%s'" % TITLES[gid] if not bad_steps
+            else "Patch bytes reverted, but some steps failed: %s" % ", ".join(x["step"] for x in bad_steps),
             "steps": steps}
 
 
@@ -1253,12 +1253,12 @@ def revert_lib(gid):
 
 def apply_noelon():
     steps = []
-    # 顺手清理老版本遗留的 /var/car-menu（释放 /var 空间；失败不挡 noelon 本身）
+    # Also clean up the old version's leftover /var/car-menu (frees /var space; failure does not block noelon itself)
     lg = mcu_mod.legacy_cleanup()
     if lg.get("mounts") or lg.get("removed") or not lg.get("ok"):
-        steps.append({"step": "清理旧路径 /var/car-menu", "ok": bool(lg.get("ok")),
+        steps.append({"step": "Clean up old path /var/car-menu", "ok": bool(lg.get("ok")),
                       "detail": lg.get("detail") or ""})
-    # 桩脚本：与上游同样四行（echo 提示 + sleep 2147483647 挂住不退出）
+    # Stub script: same four lines as upstream (echo notice + sleep 2147483647 to hang without exiting)
     stub_lines = [
         "#!/bin/sh",
         NE_MARK,
@@ -1267,7 +1267,7 @@ def apply_noelon():
         "exec /bin/sleep 2147483647",
     ]
     svcs = " ".join(NOELON_SVCS)
-    # printf '%s\n' 'line' ... 逐行写，避免 %s 没参数 → 空文件
+    # printf '%s\n' 'line' ... write line by line, avoiding %s with no argument -> empty file
     write_stub = ("printf '%s\\n' "
                   + " ".join(_q(x) for x in stub_lines)
                   + " > " + NE_STUB)
@@ -1290,10 +1290,10 @@ def apply_noelon():
             if len(parts) >= 3 and parts[0] == "__NE__" and parts[1].isdigit() and parts[2].isdigit():
                 exp, stub = int(parts[1]), int(parts[2])
                 break
-    # 目标服务里 fsd-cn 没有 data-upload-manager → 以实际存在的 /etc/sv/$s/run 数为准
+    # fsd-cn has no data-upload-manager among the target services -> go by the count of /etc/sv/$s/run files that actually exist
     ok_stub = bool(ok) and exp > 0 and stub == exp
-    steps.append({"step": "禁用后台服务（桩脚本）", "ok": ok_stub,
-                  "detail": "已桩化 %d/%d 个实际存在的目标服务" % (stub, exp)})
+    steps.append({"step": "Disable background services (stub script)", "ok": ok_stub,
+                  "detail": "Stubbed %d/%d target services that actually exist" % (stub, exp)})
 
     ens = ["mkdir -p %s" % ODIN_W]
     for orig, base, old, new in ODIN_FILES:
@@ -1302,14 +1302,14 @@ def apply_noelon():
         ens.append("sed -i 's/%s/%s/' %s" % (old.replace(".", "\\."), new, copy))
         ens.append("grep -c '%s' %s" % (new, copy))
     ok, o, e = ssh_ok("; ".join(ens), timeout=120)
-    steps.append({"step": "改写 odin 三个网络脚本", "ok": ok,
+    steps.append({"step": "Rewrite odin's three network scripts", "ok": ok,
                   "detail": (o or e).strip().splitlines()[-1][:80] if ok else (e or "")[:120]})
 
     if ok:
         mounts = " && ".join("mount --bind %s/%s %s" % (ODIN_W, b, orig)
                              for orig, b, _o, _n in ODIN_FILES)
         ok2, o2, e2 = ssh_ok(mounts + "; sv restart odin-engine 2>/dev/null; echo ok", timeout=90)
-        steps.append({"step": "bind-mount odin 脚本并重启 odin-engine", "ok": ok2,
+        steps.append({"step": "bind-mount odin scripts and restart odin-engine", "ok": ok2,
                       "detail": (o2 or e2).strip()[-120:]})
 
     st = status(["noelon"])
@@ -1317,8 +1317,8 @@ def apply_noelon():
     if good:
         _note_group("noelon", True)
     return {"ok": good,
-            "msg": ("已禁用 %d 个后台服务并封堵 odin 远程执行面" % exp) if good
-                   else "部分步骤未完成，请看明细",
+            "msg": ("Disabled %d background services and blocked odin's remote-execution surface" % exp) if good
+                   else "Some steps did not complete; see details",
             "steps": steps}
 
 
@@ -1328,22 +1328,22 @@ def revert_noelon():
     ok, o, e = ssh_ok("sh -c " + _q(
         "for s in %s; do umount /etc/sv/$s/run 2>/dev/null; sv restart $s 2>/dev/null; done; echo done"
         % svcs), timeout=180)
-    steps.append({"step": "恢复后台服务（卸桩并重启）", "ok": ok, "detail": (o or e).strip()[-80:]})
+    steps.append({"step": "Restore background services (remove stubs and restart)", "ok": ok, "detail": (o or e).strip()[-80:]})
     cmds = ["umount %s 2>/dev/null" % orig for orig, _b, _o, _n in ODIN_FILES]
     cmds += ["rm -f %s/%s" % (ODIN_W, b) for _o2, b, _o, _n in ODIN_FILES]
     ok, o, e = ssh_ok("; ".join(cmds) + "; sv restart odin-engine 2>/dev/null; echo done",
                       timeout=120)
-    steps.append({"step": "恢复 odin 三个脚本", "ok": ok, "detail": (o or e).strip()[-80:]})
+    steps.append({"step": "Restore odin's three scripts", "ok": ok, "detail": (o or e).strip()[-80:]})
     _note_group("noelon", False)
-    return {"ok": True, "msg": "已恢复后台服务与 odin 脚本", "steps": steps}
+    return {"ok": True, "msg": "Background services and odin scripts restored", "steps": steps}
 
 
 def _q(s):
-    """单引号包裹（内嵌单引号转义）。"""
+    """Wrap in single quotes (escaping embedded single quotes)."""
     return "'" + s.replace("'", "'\\''") + "'"
 
 
-# ---------------------------------------------------------------- 入口
+# ---------------------------------------------------------------- Entry point
 
 def main():
     ap = argparse.ArgumentParser()
@@ -1361,7 +1361,7 @@ def main():
         return
 
     if a.id and a.id not in KINDS:
-        emit({"ok": False, "msg": "未知的组：%s（可用：%s）" % (a.id, ", ".join(ALL_IDS))})
+        emit({"ok": False, "msg": "Unknown group: %s (available: %s)" % (a.id, ", ".join(ALL_IDS))})
         return
 
     if a.status:
@@ -1370,25 +1370,25 @@ def main():
 
     if a.apply:
         if not a.id:
-            emit({"ok": False, "msg": "需要 --id"})
+            emit({"ok": False, "msg": "--id required"})
             return
         if not tunnel_up():
-            emit({"ok": False, "msg": "SSH 隧道未连通"})
+            emit({"ok": False, "msg": "SSH tunnel not connected"})
             return
         emit(apply_noelon() if KINDS[a.id] == "noelon" else apply_lib(a.id))
         return
 
     if a.revert:
         if not a.id:
-            emit({"ok": False, "msg": "需要 --id"})
+            emit({"ok": False, "msg": "--id required"})
             return
         if not tunnel_up():
-            emit({"ok": False, "msg": "SSH 隧道未连通"})
+            emit({"ok": False, "msg": "SSH tunnel not connected"})
             return
         emit(revert_noelon() if KINDS[a.id] == "noelon" else revert_lib(a.id))
         return
 
-    emit({"ok": False, "msg": "需要 --list / --status / --apply / --revert 之一"})
+    emit({"ok": False, "msg": "One of --list / --status / --apply / --revert is required"})
 
 
 if __name__ == "__main__":

@@ -21,9 +21,9 @@ def list_disks():
 
 def dashcam(dev, yes):
     if not yes:
-        print(json.dumps({'ok': False, 'msg': '需要 --yes；会清空整盘'}, ensure_ascii=False)); return 1
+        print(json.dumps({'ok': False, 'msg': '--yes required; this will erase the whole disk'}, ensure_ascii=False)); return 1
     if not dev.startswith('/dev/disk'):
-        print(json.dumps({'ok': False, 'msg': '需要 /dev/diskN'}, ensure_ascii=False)); return 1
+        print(json.dumps({'ok': False, 'msg': '/dev/diskN required'}, ensure_ascii=False)); return 1
     rc, out = run(['diskutil', 'eraseDisk', 'ExFAT', 'TESLA_DASH', 'MBR', dev], timeout=900)
     folder = ''
     if rc == 0:

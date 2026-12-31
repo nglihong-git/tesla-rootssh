@@ -1,320 +1,320 @@
-FEATURE_CamViewerServiceEnabled	功能开关	娱乐/媒体	摄像头实时查看服务	false	1	0
-FEATURE_LimitAutoJoinRssi	功能开关	系统/其它	限制自动加入Wi-Fi的信号强度	true	1	0
-FEATURE_LowPriorityNetworks	功能开关	网络/连接	低优先级无线网络	false	1	0
-FEATURE_PIIUserConsents	功能开关	系统/其它	个人隐私信息授权	false	1	0
-FEATURE_SoVFStream	功能开关	系统/其它	SOVF功能开关视频流（内部）	false	1	0
-FEATURE_SuperchargerListUpdateOnWifiFrequently	功能开关	导航/能源	Wi-Fi下频繁刷新超充站列表	false	1	0
-FEATURE_VCSECFeature2	功能开关	系统/其它	车身安全控制扩展开关2（内部）	false	1	0
-FEATURE_VCSECFeature3	功能开关	系统/其它	车身安全控制扩展开关3（内部）	true	1	0
-FEATURE_VCSECFeature4	功能开关	系统/其它	车身安全控制扩展开关4（内部）	true	1	0
-FEATURE_VCSECFeature5	功能开关	系统/其它	车身安全控制扩展开关5（内部）	false	1	0
-FEATURE_actuallySmartSummonEnabled	功能开关	智驾/安全	真智能召唤（ASS）；真正智能召唤（已开启）	true	1	0
-FEATURE_alertdAlertStream	功能开关	系统/其它	告警服务告警流	true	1	0
-FEATURE_allowCabinOverheatUndeliveredVehicle	功能开关	车身/舒适	未交付车辆允许座舱过热保护	false	1	0
-FEATURE_allowDashcamOverride	功能开关	娱乐/媒体	行车记录仪覆盖权限	false	1	0
-FEATURE_allowVinInChargingTelemetry	功能开关	系统/其它	充电遥测允许上传车架号	true	1	0
-FEATURE_assistantEnabledByDefault	功能开关	语音/助手	语音助手默认开启	true	1	0
-FEATURE_assistantLanguages	功能开关	语音/助手	语音助手语言列表	[AmericanEnglish,BritishEnglish,CanadianFrench,ChineseCantonese,ChineseMandarin,Dutch,English,French,German,HongKongCantonese,Italian,Japanese,Korean,Norwegian,Polish,Portuguese,Spanish,Swedish,TaiwaneseMandarin,Turkish]	2	0
-FEATURE_audioBoostAlsaIOPriority	功能开关	系统/其它	提升音频ALSA输入输出优先级	false	1	0
-FEATURE_audioCheckA2bAfterRepump	功能开关	系统/其它	音频泵重启后检查A2B总线	false	1	0
-FEATURE_audioDisableZeroPump	功能开关	系统/其它	音频关闭零泵	false	1	0
-FEATURE_audioLogAlsaDevicesDelayVerbose	功能开关	系统/其它	音频ALSA设备详细日志	false	1	0
-FEATURE_audioLogAweStats	功能开关	系统/其它	音频AWE统计日志	false	1	0
-FEATURE_audioNonBlocking	功能开关	系统/其它	音频非阻塞模式	false	1	0
-FEATURE_autoFoldMirrorsEnabled	功能开关	车身/舒适	锁车自动折叠后视镜；锁车自动折叠后视镜（当前已开）	true	1	0
-FEATURE_automaticScheduledOTA	功能开关	系统/其它	自动定时OTA升级	false	1	0
-FEATURE_automationApp	功能开关	娱乐/媒体	自动化App	true	1	0
-FEATURE_autopilotEphemerisEnabled	功能开关	智驾/安全	辅助驾驶星历/定位数据	false	1	0
-FEATURE_autopilotMonarchBackup	功能开关	智驾/安全	辅助驾驶Monarch备份	false	1	0
-FEATURE_autopilotMonarchEnabled	功能开关	智驾/安全	辅助驾驶Monarch功能	false	1	0
-FEATURE_autopilotSnapshots	功能开关	智驾/安全	辅助驾驶快照记录	false	1	0
-FEATURE_autopilotStopAlerting	功能开关	智驾/安全	辅助驾驶停止告警；AP 停止告警	false	1	0
-FEATURE_autopilotTelemetryInChina	功能开关	智驾/安全	中国区辅助驾驶遥测	false	1	0
-FEATURE_autoshiftDREnabled	功能开关	智驾/安全	自动D/R换挡；已试开，车机无界面，已还原	false	1	0
-FEATURE_blindspotWarningEnabled	功能开关	智驾/安全	盲点碰撞警告	true	1	0
-FEATURE_bluezEnabled	功能开关	网络/连接	BlueZ蓝牙协议栈	false	1	0
-FEATURE_browserEnabled	功能开关	娱乐/媒体	网页浏览器	true	1	0
-FEATURE_cabinCameraDisabled	功能开关	车身/舒适	禁用座舱摄像头	false	1	0
-FEATURE_calendarEnabled	功能开关	系统/其它	日历	true	1	0
-FEATURE_cameraEnabled	功能开关	娱乐/媒体	摄像头	true	1	0
-FEATURE_canlogsDataExportEnabled	功能开关	系统/其它	CAN日志数据导出	false	1	0
-FEATURE_cellBrowserEnabled	功能开关	娱乐/媒体	蜂窝网络下使用浏览器	true	1	0
-FEATURE_cellGameEnabled	功能开关	娱乐/媒体	蜂窝网络下玩游戏	true	1	0
-FEATURE_cellStreamingMediaEnabled	功能开关	娱乐/媒体	蜂窝网络下使用流媒体	true	1	0
-FEATURE_cellVideoEnabled	功能开关	娱乐/媒体	蜂窝网络下看视频	true	1	0
-FEATURE_cellVideoMaxMb	功能开关	娱乐/媒体	视频流量/码率上限（MB）	51200	2	0
-FEATURE_chargeFeature3Enabled	功能开关	导航/能源	充电功能3	false	1	0
-FEATURE_chargeLimitMax	功能开关	导航/能源	充电上限最大值	100	2	0
-FEATURE_cloudProfiles	功能开关	网络/连接	云端驾驶员配置；云端驾驶员配置（当前已开）	true	1	0
-FEATURE_collectHotspotInfo	功能开关	系统/其它	收集热点信息	false	1	0
-FEATURE_connectivityStandby	功能开关	系统/其它	连接待机	false	1	0
-FEATURE_customerUSBMapUpdate	功能开关	导航/能源	客户USB地图更新	false	1	0
-FEATURE_dasACMOverrideFleetSpeed	功能开关	智驾/安全	辅助驾驶车队速度覆盖	false	1	0
-FEATURE_dasDriveOnNavEnabled	功能开关	智驾/安全	辅助驾驶按导航路线行驶	true	1	0
-FEATURE_dasDriveOnNavMapsOkay	功能开关	智驾/安全	导航辅助地图状态正常	true	1	0
-FEATURE_dasHasFSDStopsMaps	功能开关	智驾/安全	FSD停车点地图数据	false	1	0
-FEATURE_dasLaneSupportSystemEnabled	功能开关	智驾/安全	车道辅助系统	false	1	0
-FEATURE_dasNoConfirmULCEnabled	功能开关	智驾/安全	变道免确认；变道免确认（ULC）	false	1	0
-FEATURE_dashcamEncryption	功能开关	娱乐/媒体	行车记录仪加密	false	1	0
-FEATURE_dcr12VThreshold	功能开关	系统/其它	12V放电阈值	17mOhms	2	0
-FEATURE_defaultCarAPIKeepAliveMins	功能开关	系统/其它	车辆API保活分钟数	10	2	0
-FEATURE_derivedLoadshedFeature	功能开关	系统/其它	派生负载削减	true	1	0
-FEATURE_devHistoryLogsDisabled	功能开关	系统/其它	禁用开发历史日志	false	1	0
-FEATURE_dinerAppAuthMode	功能开关	娱乐/媒体	点餐App认证模式	mothership	2	0
-FEATURE_disable5GNR	功能开关	网络/连接	禁用5G NR；禁用 5G NR	true	1	0
-FEATURE_disableAlternativeRoutesWithTripPlan	功能开关	导航/能源	行程规划中禁用备选路线	false	1	0
-FEATURE_disableAlternativeTripPlans	功能开关	系统/其它	禁用备选行程计划	false	1	0
-FEATURE_disableAssistantPersonalities	功能开关	语音/助手	禁用语音助手人格	@invalid	2	0
-FEATURE_disableAssistantVoices	功能开关	语音/助手	禁用语音助手音色	@invalid	2	0
-FEATURE_disableAvoidHighway	功能开关	系统/其它	禁用避开高速选项	false	1	0
-FEATURE_disableAvoidUTurn	功能开关	系统/其它	禁用避开掉头选项	false	1	0
-FEATURE_disableChargerArrivalProfile	功能开关	导航/能源	禁用充电站到达电量配置	false	1	0
-FEATURE_disableChargerGraphDynamicLoading	功能开关	导航/能源	禁用充电曲线动态加载	false	1	0
-FEATURE_disableChargingSiteMaps	功能开关	导航/能源	禁用充电站地图	true	1	0
-FEATURE_disableDirectProbes	功能开关	系统/其它	禁用直连探测	true	1	0
-FEATURE_disableEngVoiceRecUploads	功能开关	语音/助手	禁用英文语音识别上传	false	1	0
-FEATURE_disableEvapDrying	功能开关	系统/其它	禁用蒸发箱干燥	true	1	0
-FEATURE_disableGrok	功能开关	语音/助手	禁用Grok助手；禁用 Grok（保持 false）	false	1	0
-FEATURE_disableHeadlightFailedAlert	功能开关	系统/其它	关闭大灯故障提示	true	1	0
-FEATURE_disableHeatOnNav	功能开关	导航/能源	导航时禁用加热	false	1	0
-FEATURE_disableHvacCameraOnlyDefog	功能开关	车身/舒适	禁用仅摄像头除雾	true	1	0
-FEATURE_disableKernelAsyncSuspend	功能开关	系统/其它	禁用内核异步休眠	false	1	0
-FEATURE_disableMapManagerInternalReroute	功能开关	导航/能源	禁用地图管理内部重算	false	1	0
-FEATURE_disableMediaSourceSlacker	功能开关	娱乐/媒体	禁用Slacker音源	false	1	0
-FEATURE_disableMediaStreamCache	功能开关	娱乐/媒体	禁用媒体流缓存	false	1	0
-FEATURE_disableNavVendorFallback	功能开关	导航/能源	禁用导航供应商回退	false	1	0
-FEATURE_disableNavigationArrival	功能开关	导航/能源	禁用导航到达提示	false	1	0
-FEATURE_disableOnlineRouting	功能开关	系统/其它	禁用在线路线规划	false	1	0
-FEATURE_disablePassengerPlay	功能开关	智驾/安全	禁用乘客播放；禁用乘客播放（保持 false，改 true 会更严）	false	1	0
-FEATURE_disableQueueSiteMapsFastPolling	功能开关	导航/能源	禁用排队充电站地图快速刷新	false	1	0
-FEATURE_disableR79Restrictions	功能开关	智驾/安全	关闭欧洲R79限制；关闭欧洲R79限制（已还原，默认关闭）	false	1	0
-FEATURE_disableRealtimePricingUpdate	功能开关	系统/其它	禁用实时价格更新	false	1	0
-FEATURE_disableRecalcAltPlansInEtaUpdate	功能开关	网络/连接	预计到达时间更新时禁止重算备选路线	false	1	0
-FEATURE_disableRerouteNearDestination	功能开关	导航/能源	接近目的地时禁止重新规划	false	1	0
-FEATURE_disableSettingsLocalBackup	功能开关	系统/其它	禁用设置本地备份	false	1	0
-FEATURE_disableSlackerVehicleAccount	功能开关	娱乐/媒体	禁用Slacker车载账号	false	1	0
-FEATURE_disableSpotifyVehicleAccount	功能开关	娱乐/媒体	禁用Spotify车载账号	false	1	0
-FEATURE_disableSuperchargerLocalizedBillingCalculator	功能开关	导航/能源	禁用超充本地计费计算	false	1	0
-FEATURE_disableUserPreferredRoutes	功能开关	导航/能源	禁用用户偏好路线	false	1	0
-FEATURE_disableWeatherForecasts	功能开关	导航/能源	禁用天气预报	true	1	0
-FEATURE_disableXhciUSBPanic	功能开关	系统/其它	禁用XHCI USB崩溃保护	false	1	0
-FEATURE_disallowedAppIds	功能开关	系统/其它	禁止使用的App列表	[]	2	0
-FEATURE_doubaoApp	功能开关	娱乐/媒体	豆包App	true	1	0
-FEATURE_driverProfilesEnabled	功能开关	系统/其它	驾驶员配置文件	true	1	0
-FEATURE_dynamicTriggers	功能开关	系统/其它	动态触发器	true	1	0
-FEATURE_earlyAccess	功能开关	系统/其它	抢先体验	false	1	0
-FEATURE_earlyWaveCellNetworkingOk	功能开关	网络/连接	早期蜂窝网络正常标记	false	1	0
-FEATURE_eggWotEnabled	功能开关	娱乐/媒体	彩蛋功能；未知彩蛋功能（不建议盲试）	false	1	0
-FEATURE_enableActiveTrafficOnRoute	功能开关	导航/能源	路线实时路况	true	1	0
-FEATURE_enableAlternativeRoutes	功能开关	导航/能源	备选路线	true	1	0
-FEATURE_enableAlternativeRoutesWhenDriving	功能开关	导航/能源	行驶中显示备选路线	true	1	0
-FEATURE_enableAutoHOVShadowMode	功能开关	系统/其它	自动HOV车道影子模式	false	1	0
-FEATURE_enableAutocompleteTelemetry	功能开关	系统/其它	搜索自动补全遥测	false	1	0
-FEATURE_enableAutopilotAirPurge	功能开关	智驾/安全	辅助驾驶空气净化	false	1	0
-FEATURE_enableAverageSpeedZone	功能开关	系统/其它	区间测速区域	false	1	0
-FEATURE_enableBetterRouteAvailable	功能开关	导航/能源	更优路线提示	true	1	0
-FEATURE_enableCOP1BatteryHeating	功能开关	导航/能源	电池预热	false	1	0
-FEATURE_enableCOP1CabinHeatingBatteryHeating	功能开关	车身/舒适	座舱加热时电池预热	false	1	0
-FEATURE_enableCOP1HighSHOperation	功能开关	导航/能源	高电量时电池加热运行	true	1	0
-FEATURE_enableChargeOnSolar	功能开关	导航/能源	太阳能充电	true	1	0
-FEATURE_enableCityStreetsReroute	功能开关	导航/能源	城市道路重新规划	false	1	0
-FEATURE_enableCombineWaypoints	功能开关	导航/能源	合并途经点	false	1	0
-FEATURE_enableCompLiquidPumpOut	功能开关	系统/其它	冷却液泵排出	true	1	0
-FEATURE_enableConnmanRestart	功能开关	网络/连接	允许重启连接管理器	true	1	0
-FEATURE_enableConservativeBatteryHeating	功能开关	导航/能源	保守电池加热	false	1	0
-FEATURE_enableCoolantDasTarget	功能开关	智驾/安全	辅助驾驶冷却液目标温度	false	1	0
-FEATURE_enableCustomerTHSAlerts	功能开关	系统/其它	客户THS提醒	false	1	0
-FEATURE_enableDeadReckoningLocalizeImprovement	功能开关	系统/其它	航位推算定位改进	true	1	0
-FEATURE_enableDeadReckoningLocalizeShadowMode	功能开关	系统/其它	航位推算定位影子模式	false	1	0
-FEATURE_enableDefaultApTempTarget	功能开关	系统/其它	默认辅助驾驶温度目标	false	1	0
-FEATURE_enableECallpp	功能开关	系统/其它	eCall增强紧急呼叫	false	1	0
-FEATURE_enableEUFSDBehavior	功能开关	智驾/安全	欧版FSD行为；欧版 FSD 行为（已开启）	false	1	0
-FEATURE_enableEXVFastCalibration	功能开关	系统/其它	电子膨胀阀快速标定	false	1	0
-FEATURE_enableEdgeCostSubgraph	功能开关	系统/其它	边代价子图	false	1	0
-FEATURE_enableExternalCompositor	功能开关	系统/其它	外部画面合成器	false	1	0
-FEATURE_enableFailureLogUpload	功能开关	系统/其它	故障日志上传	true	1	0
-FEATURE_enableFakeEdge	功能开关	系统/其它	虚拟边	true	1	0
-FEATURE_enableFakeEdgeOrigin	功能开关	系统/其它	虚拟边起点	true	1	0
-FEATURE_enableFixedRoutes	功能开关	导航/能源	固定路线	false	1	0
-FEATURE_enableForcedAirCameraHeater	功能开关	娱乐/媒体	强制风冷摄像头加热器	false	1	0
-FEATURE_enableGoogleSemanticTiles	功能开关	导航/能源	Google语义地图瓦片	true	1	0
-FEATURE_enableGoogleSemanticTraffic	功能开关	导航/能源	Google语义路况	true	1	0
-FEATURE_enableGrokEarlyAccess	功能开关	语音/助手	Grok抢先体验；Grok 抢先体验（可写但重启会掉）	false	1	0
-FEATURE_enableGrokForcedOverride	功能开关	语音/助手	Grok强制开放；Grok 强制允许（可写但重启会掉）	false	1	0
-FEATURE_enableHVACAPFanHeaterControl	功能开关	车身/舒适	空调辅助驾驶风扇加热器控制	false	1	0
-FEATURE_enableHermesTripData	功能开关	系统/其它	Hermes行程数据	false	1	0
-FEATURE_enableHvacAPFoggingMonitor	功能开关	车身/舒适	空调辅助驾驶起雾监测	false	1	0
-FEATURE_enableHvacControlsFeatures1	功能开关	车身/舒适	空调控制扩展功能1；空调扩展控制 1（实验项，谨慎试）	false	1	0
-FEATURE_enableHvacControlsFeatures2	功能开关	车身/舒适	空调控制扩展功能2；空调扩展控制 2（实验项，谨慎试）	false	1	0
-FEATURE_enableHvacLimpMode	功能开关	车身/舒适	空调跛行模式	false	1	0
-FEATURE_enableHvacNotifications	功能开关	车身/舒适	空调通知	true	1	0
-FEATURE_enableHvacVOCPurgeRoutine	功能开关	车身/舒适	空调VOC换气净化	false	1	0
-FEATURE_enableHvacWeatherDataBasedHumidityControls	功能开关	车身/舒适	基于天气的湿度控制	false	1	0
-FEATURE_enableIncreasedEvapRampRate	功能开关	系统/其它	提高蒸发器爬坡速率	false	1	0
-FEATURE_enableIncrementalHovSubgraph	功能开关	系统/其它	增量HOV子图	false	1	0
-FEATURE_enableIso15118	功能开关	系统/其它	ISO 15118充电协议	false	1	0
-FEATURE_enableJunctionView	功能开关	智驾/安全	路口放大视图	true	1	0
-FEATURE_enableLTNGTelemetry	功能开关	系统/其它	LTNG遥测	false	1	0
-FEATURE_enableLatestMapSupport	功能开关	导航/能源	最新地图支持	true	1	0
-FEATURE_enableLocalizerMlp	功能开关	系统/其它	定位MLP模型	false	1	0
-FEATURE_enableLocalizerUseCachedCost	功能开关	系统/其它	定位使用缓存代价	false	1	0
-FEATURE_enableLocalizerUseCachedCostWhenNav	功能开关	导航/能源	导航时定位使用缓存代价	false	1	0
-FEATURE_enableLouverAutoDetection	功能开关	系统/其它	进气格栅百叶自动检测	false	1	0
-FEATURE_enableMaintenanceSummary	功能开关	系统/其它	维护摘要；维护摘要界面	true	1	0
-FEATURE_enableMediaDemoMode	功能开关	娱乐/媒体	媒体演示模式；媒体演示模式（演示用）	false	1	0
-FEATURE_enableModemBusy	功能开关	网络/连接	调制解调器忙状态	false	1	0
-FEATURE_enableMultiRadiusAutocomplete	功能开关	系统/其它	多半径搜索补全	false	1	0
-FEATURE_enableNVMemShield	功能开关	系统/其它	NV内存保护	false	1	0
-FEATURE_enableNavServiceDestinationBehavior	功能开关	导航/能源	导航目的地行为	false	1	0
-FEATURE_enableNavServiceTripPlanning	功能开关	导航/能源	导航行程规划服务	false	1	0
-FEATURE_enableNavVoiceDownload	功能开关	导航/能源	导航语音下载	false	1	0
-FEATURE_enableNavigationMPPSupport	功能开关	导航/能源	导航MPP支持	true	1	0
-FEATURE_enableNewGooglePlacesApi	功能开关	导航/能源	新版Google地点API	false	1	0
-FEATURE_enableNoiseRecDiagIcon	功能开关	系统/其它	噪声录音诊断图标	false	1	0
-FEATURE_enableOnlineLocalizer	功能开关	系统/其它	在线定位	true	1	0
-FEATURE_enableOwnershipTransferQRCode	功能开关	系统/其它	车辆所有权转移二维码	false	1	0
-FEATURE_enablePLLReset	功能开关	系统/其它	锁相环PLL复位	false	1	0
-FEATURE_enableParalleledTripSegmentRequest	功能开关	系统/其它	并行行程分段请求	false	1	0
-FEATURE_enablePipewire	功能开关	系统/其它	PipeWire音频服务	false	1	0
-FEATURE_enablePlaceRefresh	功能开关	系统/其它	地点刷新	true	1	0
-FEATURE_enablePrefetchReroute	功能开关	导航/能源	预取重新规划路线	false	1	0
-FEATURE_enableProactiveReroutes	功能开关	导航/能源	主动重新规划路线	false	1	0
-FEATURE_enableQQMusicSdkPlayer	功能开关	娱乐/媒体	QQ音乐SDK播放器	true	1	0
-FEATURE_enableQuickDropPopup	功能开关	系统/其它	快速下落弹窗；快速开关弹窗	false	1	0
-FEATURE_enableRerouteButtons	功能开关	导航/能源	重新规划按钮	true	1	0
-FEATURE_enableRerouteNearDestination	功能开关	导航/能源	接近目的地重新规划	false	1	0
-FEATURE_enableRoadClosedNotification	功能开关	系统/其它	封路通知	true	1	0
-FEATURE_enableRoadObjectsOnRoute	功能开关	导航/能源	路线道路目标显示；导航路线路面物体显示	true	1	0
-FEATURE_enableRouteAvoidConstruction	功能开关	导航/能源	路线避开施工	false	1	0
-FEATURE_enableRouteHistoryCache	功能开关	导航/能源	路线历史缓存	false	1	0
-FEATURE_enableSOVFVehicleFeaturesPanel	功能开关	系统/其它	SOVF车辆功能面板	true	1	0
-FEATURE_enableSUIAlertsPanel	功能开关	系统/其它	SUI告警面板	true	1	0
-FEATURE_enableSearchAlongRoute	功能开关	导航/能源	沿途搜索	true	1	0
-FEATURE_enableSearchForAutocomplete	功能开关	系统/其它	自动补全搜索	false	1	0
-FEATURE_enableSeatAdjustment	功能开关	车身/舒适	座椅调节界面；座椅调节（已验证生效并已写入数据库，重启保留）	true	1	0
-FEATURE_enableSpeedCamAlerts	功能开关	智驾/安全	测速摄像头提醒	false	1	0
-FEATURE_enableSpeedLimitFromSigns	功能开关	智驾/安全	路牌限速识别	false	1	0
-FEATURE_enableStartFsdFromPark	功能开关	智驾/安全	P挡启动FSD；P 挡启动 FSD（已开启）	true	1	0
-FEATURE_enableSuperchargerCongestionForecast	功能开关	导航/能源	超充站拥堵预测	false	1	0
-FEATURE_enableTeslaLanePositionAlgo	功能开关	智驾/安全	特斯拉车道定位算法	true	1	0
-FEATURE_enableTeslaPlaceSearch	功能开关	系统/其它	特斯拉地点搜索	false	1	0
-FEATURE_enableTeslaTtsService	功能开关	语音/助手	特斯拉语音合成服务	true	1	0
-FEATURE_enableTestDriveMode	功能开关	智驾/安全	试驾模式	false	1	0
-FEATURE_enableThermalDriverlessSelfTest	功能开关	导航/能源	热管理无人自检	false	1	0
-FEATURE_enableThermalPowerBudget	功能开关	导航/能源	热管理功率预算	false	1	0
-FEATURE_enableTriggerOffRouteReroute	功能开关	导航/能源	偏航触发重新规划	false	1	0
-FEATURE_enableUnrealApViz	功能开关	智驾/安全	FSD高精度可视化；FSD高精度可视化（已还原，默认关闭）	false	1	0
-FEATURE_enableUserFacingLowFlowDeliveryAlert	功能开关	系统/其它	低流量提醒	false	1	0
-FEATURE_enableVendorManeuver	功能开关	系统/其它	供应商机动指令	true	1	0
-FEATURE_enableVerboseAlerts	功能开关	系统/其它	详细告警	true	1	0
-FEATURE_enableVoiceGuidanceModeOption	功能开关	语音/助手	语音导航模式选项	true	1	0
-FEATURE_enableWakeOnIP	功能开关	网络/连接	IP唤醒	true	1	0
-FEATURE_enableWeather	功能开关	导航/能源	天气	true	1	0
-FEATURE_enableWeatherOverlay	功能开关	导航/能源	天气图层	true	1	0
-FEATURE_enableZenrin	功能开关	系统/其它	Zenrin地图	false	1	0
-FEATURE_ethtraceAutoCapture	功能开关	系统/其它	以太网抓包自动捕获	false	1	0
-FEATURE_ethtraceAutoUpload	功能开关	系统/其它	以太网抓包自动上传	false	1	0
-FEATURE_euFsdAllowRegionOverride	功能开关	智驾/安全	FSD区域覆盖；FSD 区域覆盖（已开启）	false	1	0
-FEATURE_euFsdAllowedCountryCodes	功能开关	智驾/安全	FSD允许国家代码	[CHN]	2	0
-FEATURE_fallbackToRawCoordForTrtIdCalculation	功能开关	系统/其它	原始坐标回退计算	false	1	0
-FEATURE_fleetId	功能开关	系统/其它	车队ID	0x0	2	0
-FEATURE_forceDisableMPP	功能开关	系统/其它	强制禁用MPP	false	1	0
-FEATURE_forceOnlineMPP	功能开关	系统/其它	强制在线MPP	false	1	0
-FEATURE_forceUseRawStartingPoint	功能开关	系统/其它	强制使用原始起点	false	1	0
-FEATURE_forceUseRestrictedOfflineCostModel	功能开关	系统/其它	强制受限离线代价模型	false	1	0
-FEATURE_forceValhallaSpeedLimits	功能开关	智驾/安全	强制Valhalla限速	false	1	0
-FEATURE_fsdBetaEarlyAccess	功能开关	智驾/安全	FSD Beta抢先体验	false	1	0
-FEATURE_ftraceAutoEnable	功能开关	系统/其它	ftrace自动启用	false	1	0
-FEATURE_fullSelfDriving	功能开关	智驾/安全	完全自动驾驶FSD；FSD 功能标记（已开启）	false	1	0
-FEATURE_google3DBuildingsEnabled	功能开关	导航/能源	Google 3D建筑	true	1	0
-FEATURE_googleVectorAPIOptions	功能开关	导航/能源	Google矢量地图选项	MCYJ5E517XR2JC	2	0
-FEATURE_googleVectorTrafficColorMap	功能开关	导航/能源	Google路况颜色映射	{#702222:2,#97413b:1,#a92727:2,#f24e42:1,#f5c025:0,#ffcf43:0}	2	0
-FEATURE_googleVectorTrafficWidthSpecs	功能开关	导航/能源	Google路况线宽规格	[0.75,1,20]	2	0
-FEATURE_guestMode	功能开关	娱乐/媒体	访客模式	false	1	0
-FEATURE_hardlockUnsignedCmds	功能开关	系统/其它	强制锁定未签名命令（系统锁）；写入被系统拒绝；系统拒绝写入	true	0	1
-FEATURE_hasFullSelfDrivingNavMaps	功能开关	智驾/安全	FSD导航地图数据	true	1	0
-FEATURE_hasGrandfatheredSpotifySlackerAccount	功能开关	娱乐/媒体	保留旧版Spotify/Slacker账号	false	1	0
-FEATURE_homelinkEnabled	功能开关	车身/舒适	HomeLink车库门控制；HomeLink 车库门控制	false	1	0
-FEATURE_ignoreFixedRouteGeometry	功能开关	导航/能源	忽略固定路线几何	false	1	0
-FEATURE_ignorePassengerPlaySeatSensor	功能开关	车身/舒适	忽略副驾乘客播放座椅传感器；忽略副驾座椅传感器（已还原，默认关闭）	false	1	0
-FEATURE_inVehiclePurchasingEnabled	功能开关	系统/其它	车内购买	true	1	0
-FEATURE_interventionFeedbackCardTimeoutSeconds	功能开关	系统/其它	接管反馈卡片超时秒数	0	2	0
-FEATURE_jsonVitalUpload	功能开关	系统/其它	JSON重要数据上传	false	1	0
-FEATURE_laneDepartureWarningEnabled	功能开关	智驾/安全	车道偏离警告	true	1	0
-FEATURE_latchedDelivered	功能开关	系统/其它	交付锁存状态（系统锁）；写入被系统拒绝；系统拒绝写入	true	0	1
-FEATURE_liveVehicleLocationIndicatorEnabled	功能开关	系统/其它	实时车辆位置指示	true	1	0
-FEATURE_logUploadWithoutWiFi	功能开关	网络/连接	无Wi-Fi时上传日志	false	1	0
-FEATURE_managedChargingHysteresisStartThreshold	功能开关	系统/其它	受控充电启动回差阈值	36000.000	2	0
-FEATURE_managedChargingHysteresisStopThreshold	功能开关	系统/其它	受控充电停止回差阈值	-36000.000	2	0
-FEATURE_managedChargingMinimumPower	功能开关	系统/其它	受控充电最小功率	1200.000	2	0
-FEATURE_minPercentSlowerToHideAltRouteLabel	功能开关	导航/能源	隐藏备选路线的慢速百分比阈值	20.000	2	0
-FEATURE_mobileAccessDisableViaContactInfoEnabled	功能开关	网络/连接	通过通讯录关闭手机访问	false	1	0
-FEATURE_mobileAccessEnabled	功能开关	网络/连接	手机App访问车辆；手机 App 访问车辆（当前已开）	true	1	0
-FEATURE_navigationEnabled	功能开关	导航/能源	导航	true	1	0
-FEATURE_navigationWaypoints	功能开关	导航/能源	导航途经点	true	1	0
-FEATURE_navserviceWeatherDataEnabled	功能开关	导航/能源	导航天气数据	false	1	0
-FEATURE_odinEcuBackup	功能开关	系统/其它	Odin ECU备份	true	1	0
-FEATURE_odinEnforcePossessionRequirement	功能开关	系统/其它	Odin强制占有校验	false	1	0
-FEATURE_odinEngineCommandExecutionMode	功能开关	系统/其它	Odin引擎命令执行模式	PackageDefault	2	0
-FEATURE_odinHrlDailyMb	功能开关	系统/其它	Odin每日流量上限（MB）	96	2	0
-FEATURE_parkAssistEnabled	功能开关	智驾/安全	驻车辅助	true	1	0
-FEATURE_paymentNeeded	功能开关	系统/其它	需要付款标记	false	1	0
-FEATURE_placesHistoryPerProfileEnabled	功能开关	系统/其它	按驾驶员保存地点历史	false	1	0
-FEATURE_powerRationalityVCLEFT	功能开关	系统/其它	左车身电源合理性	{vcleftCfgCutoffDynamicA:200,vcleftCfgCutoffDynamicB:-85,vcleftCfgCutoffDynamicC:0,vcleftCfgCutoffStaticA:150,vcleftCfgCutoffStaticB:-95,vcleftCfgCutoffStaticC:0,vcleftCfgCutoffThreshold0:11,vcleftCfgCutoffThreshold1:8,vcleftCfgCutoffTime0:2,vcleftCfgCutoffTime1:4,vcleftCfgRationalityDynamicA:80,vcleftCfgRationalityDynamicB:-65,vcleftCfgRationalityDynamicC:0,vcleftCfgRationalityStaticA:60,vcleftCfgRationalityStaticB:-95,vcleftCfgRationalityStaticC:0,vcleftCfgRationalityThreshold0:13,vcleftCfgRationalityThreshold1:12,vcleftCfgRationalityTime0:1,vcleftCfgRationalityTime1:2}	2	0
-FEATURE_powerRationalityVCRIGHT	功能开关	系统/其它	右车身电源合理性	{vcrightCfgCutoffDynamicA:200,vcrightCfgCutoffDynamicB:-85,vcrightCfgCutoffDynamicC:0,vcrightCfgCutoffStaticA:150,vcrightCfgCutoffStaticB:-95,vcrightCfgCutoffStaticC:0,vcrightCfgCutoffThreshold0:11,vcrightCfgCutoffThreshold1:8,vcrightCfgCutoffTime0:2,vcrightCfgCutoffTime1:4,vcrightCfgRationalityDynamicA:80,vcrightCfgRationalityDynamicB:-65,vcrightCfgRationalityDynamicC:0,vcrightCfgRationalityStaticA:60,vcrightCfgRationalityStaticB:-95,vcrightCfgRationalityStaticC:0,vcrightCfgRationalityThreshold0:13,vcrightCfgRationalityThreshold1:12,vcrightCfgRationalityTime0:1,vcrightCfgRationalityTime1:2}	2	0
-FEATURE_privacyLockProfileBlockingEnabled	功能开关	系统/其它	隐私锁阻止配置	true	1	0
-FEATURE_prodHistoryLogsEnabled	功能开关	系统/其它	生产历史日志	false	1	0
-FEATURE_protoVitalUpload	功能开关	系统/其它	重要数据上传	true	1	0
-FEATURE_quietLogging	功能开关	系统/其它	静默日志	false	1	0
-FEATURE_ridesNavigationEnabled	功能开关	导航/能源	网约车/行程导航	false	1	0
-FEATURE_satelliteMapTilesEnabled	功能开关	导航/能源	卫星地图瓦片	true	1	0
-FEATURE_searchesAlongRouteMax	功能开关	导航/能源	沿途搜索最大次数	3	2	0
-FEATURE_serviceModeQrCodeEnabled	功能开关	系统/其它	服务模式二维码	true	1	0
-FEATURE_shorted12VCellTestMode	功能开关	系统/其它	12V电芯短路测试模式	Active	2	0
-FEATURE_sleepFeature1	功能开关	系统/其它	休眠实验功能1；休眠实验开关 1	true	1	0
-FEATURE_sleepFeature2	功能开关	系统/其它	休眠实验功能2；休眠实验开关 2	true	1	0
-FEATURE_speedLimit	功能开关	智驾/安全	限速值	0	2	0
-FEATURE_speedLimitChillOverride	功能开关	智驾/安全	限速轻松模式覆盖	false	1	0
-FEATURE_speedTestPublicHotspot	功能开关	系统/其它	公共热点测速	false	1	0
-FEATURE_streamingRadioEnabled	功能开关	娱乐/媒体	网络电台	true	1	0
-FEATURE_subgraphLocalizerMode	功能开关	系统/其它	子图定位模式	Disabled	2	0
-FEATURE_superchargerQueue	功能开关	导航/能源	超充排队	false	1	0
-FEATURE_superchargerQueueAutoDequeueGeofence	功能开关	导航/能源	超充排队自动离队电子围栏	1	2	0
-FEATURE_superchargerQueueNudgeDelay	功能开关	导航/能源	超充排队提醒延迟	5	2	0
-FEATURE_superchargingEnabled	功能开关	导航/能源	超级充电	true	1	0
-FEATURE_supportDinerApp	功能开关	娱乐/媒体	点餐App；点餐 App	false	1	0
-FEATURE_suppressFleetStreamingLocationAlert	功能开关	系统/其它	屏蔽车队位置流告警	true	1	0
-FEATURE_suspendFullSelfDriving	功能开关	智驾/安全	暂停FSD	false	1	0
-FEATURE_tcpdumpEnabled	功能开关	系统/其它	tcpdump抓包	false	1	0
-FEATURE_teslaAutoparkDisabled	功能开关	智驾/安全	禁用自动泊车；自动泊车禁用（false=未禁用）	false	1	0
-FEATURE_teslaElectricNewSiteAddedNotificationTimeLimitM	功能开关	系统/其它	新超充站通知时限（分钟）	1440	2	0
-FEATURE_teslaInsuranceTelemetry	功能开关	系统/其它	特斯拉保险遥测	false	1	0
-FEATURE_teslaInsuranceTelemetryUndelivered	功能开关	系统/其它	未交付车辆保险遥测	false	1	0
-FEATURE_testDriveEnableAPFeatures	功能开关	智驾/安全	试驾开放辅助驾驶功能；试驾模式开放 AP	false	1	0
-FEATURE_tileCacheEnabled	功能开关	导航/能源	地图瓦片缓存	true	1	0
-FEATURE_trafficMapTilesEnabled	功能开关	导航/能源	路况地图瓦片	true	1	0
-FEATURE_trovePrimaryUpdaterEnabled	功能开关	系统/其它	Trove主更新器	false	1	0
-FEATURE_tunerPingEnabled	功能开关	娱乐/媒体	收音机Ping	false	1	0
-FEATURE_tunerStationArtEnabled	功能开关	娱乐/媒体	电台封面图	true	1	0
-FEATURE_tvoiceDisabled	功能开关	语音/助手	禁用特斯拉语音（Tvoice）	true	1	0
-FEATURE_upkeepModeSupported	功能开关	系统/其它	支持养护模式	false	1	0
-FEATURE_useCachedFixedRoutes	功能开关	导航/能源	使用缓存固定路线	false	1	0
-FEATURE_useElevationLocalization	功能开关	系统/其它	使用海拔定位	false	1	0
-FEATURE_useMapMatchedCarLocation	功能开关	导航/能源	使用地图匹配车辆位置	false	1	0
-FEATURE_useWayLaneProb	功能开关	智驾/安全	使用车道概率	false	1	0
-FEATURE_userPreferredRoutesConfig	功能开关	导航/能源	用户偏好路线配置	{driven_trace_dp_tolerance_meters:3,preferred_routes_destination_match_radius_meters:50,preferred_routes_max_send_count:15}	2	0
-FEATURE_userPresenceDetection	功能开关	车身/舒适	乘员存在检测	false	1	0
-FEATURE_vcsecEcuConfigMap	功能开关	导航/能源	VCSEC ECU配置映射	{protoBytes:8201150d0000803f10141d000040402078282858b4016050,protoCRC:2043230175}	2	0
-FEATURE_vectorMapTilesEnabled	功能开关	导航/能源	矢量地图瓦片	true	1	0
-FEATURE_vehicleAccountMigrateByEpoch	功能开关	系统/其它	车辆账号按时间迁移	-1	2	0
-FEATURE_videoChatEnabled	功能开关	娱乐/媒体	视频通话	true	1	0
-FEATURE_visionSpeedLimitControlEnabled	功能开关	智驾/安全	视觉限速控制；视觉限速控制（涉及驾驶安全，谨慎）	true	1	0
-FEATURE_voyagerTripPlan	功能开关	系统/其它	Voyager行程规划	false	1	0
-FEATURE_voyagerTripPlanDisabled	功能开关	系统/其它	禁用Voyager行程规划	false	1	0
-FEATURE_wakeWord	功能开关	语音/助手	语音唤醒词	false	1	0
-FEATURE_wakeWordDisabled	功能开关	语音/助手	禁用语音唤醒词	false	1	0
-FEATURE_wave1	功能开关	系统/其它	Wave1灰度测试	false	1	0
-FEATURE_webcamEnabled	功能开关	娱乐/媒体	车内摄像头	true	1	0
-FEATURE_welcomeAppPromptAttempts	功能开关	系统/其它	欢迎App提示次数	10	2	0
-FEATURE_widevineAllowedMinimumCDMVersion	功能开关	系统/其它	Widevine最低CDM版本	4.10.3050.0	2	0
-FEATURE_wifiDisabledMode	功能开关	网络/连接	禁用Wi-Fi模式；WiFi 禁用模式	false	1	0
+FEATURE_CamViewerServiceEnabled	Feature flag	Entertainment/Media	Camera live-view service	false	1	0
+FEATURE_LimitAutoJoinRssi	Feature flag	System/Other	Limit the signal strength for auto-joining Wi-Fi	true	1	0
+FEATURE_LowPriorityNetworks	Feature flag	Network/Connectivity	Low-priority wireless networks	false	1	0
+FEATURE_PIIUserConsents	Feature flag	System/Other	Personal privacy information consent	false	1	0
+FEATURE_SoVFStream	Feature flag	System/Other	SOVF feature-flag video stream (internal)	false	1	0
+FEATURE_SuperchargerListUpdateOnWifiFrequently	Feature flag	Navigation/Energy	Frequently refresh the Supercharger list on Wi-Fi	false	1	0
+FEATURE_VCSECFeature2	Feature flag	System/Other	Body security control extension flag 2 (internal)	false	1	0
+FEATURE_VCSECFeature3	Feature flag	System/Other	Body security control extension flag 3 (internal)	true	1	0
+FEATURE_VCSECFeature4	Feature flag	System/Other	Body security control extension flag 4 (internal)	true	1	0
+FEATURE_VCSECFeature5	Feature flag	System/Other	Body security control extension flag 5 (internal)	false	1	0
+FEATURE_actuallySmartSummonEnabled	Feature flag	Driver assistance/Safety	Actually Smart Summon (ASS); Actually Smart Summon (already enabled)	true	1	0
+FEATURE_alertdAlertStream	Feature flag	System/Other	Alert service alert stream	true	1	0
+FEATURE_allowCabinOverheatUndeliveredVehicle	Feature flag	Body/Comfort	Allow cabin overheat protection on undelivered vehicles	false	1	0
+FEATURE_allowDashcamOverride	Feature flag	Entertainment/Media	Dashcam override permission	false	1	0
+FEATURE_allowVinInChargingTelemetry	Feature flag	System/Other	Allow VIN upload in charging telemetry	true	1	0
+FEATURE_assistantEnabledByDefault	Feature flag	Voice/Assistant	Voice assistant enabled by default	true	1	0
+FEATURE_assistantLanguages	Feature flag	Voice/Assistant	Voice assistant language list	[AmericanEnglish,BritishEnglish,CanadianFrench,ChineseCantonese,ChineseMandarin,Dutch,English,French,German,HongKongCantonese,Italian,Japanese,Korean,Norwegian,Polish,Portuguese,Spanish,Swedish,TaiwaneseMandarin,Turkish]	2	0
+FEATURE_audioBoostAlsaIOPriority	Feature flag	System/Other	Raise audio ALSA I/O priority	false	1	0
+FEATURE_audioCheckA2bAfterRepump	Feature flag	System/Other	Check the A2B bus after the audio pump restarts	false	1	0
+FEATURE_audioDisableZeroPump	Feature flag	System/Other	Audio zero-pump disable	false	1	0
+FEATURE_audioLogAlsaDevicesDelayVerbose	Feature flag	System/Other	Verbose audio ALSA device logging	false	1	0
+FEATURE_audioLogAweStats	Feature flag	System/Other	Audio AWE statistics logging	false	1	0
+FEATURE_audioNonBlocking	Feature flag	System/Other	Audio non-blocking mode	false	1	0
+FEATURE_autoFoldMirrorsEnabled	Feature flag	Body/Comfort	Auto-fold mirrors on lock; auto-fold mirrors on lock (currently on)	true	1	0
+FEATURE_automaticScheduledOTA	Feature flag	System/Other	Automatic scheduled OTA updates	false	1	0
+FEATURE_automationApp	Feature flag	Entertainment/Media	Automation app	true	1	0
+FEATURE_autopilotEphemerisEnabled	Feature flag	Driver assistance/Safety	Autopilot ephemeris / positioning data	false	1	0
+FEATURE_autopilotMonarchBackup	Feature flag	Driver assistance/Safety	Autopilot Monarch backup	false	1	0
+FEATURE_autopilotMonarchEnabled	Feature flag	Driver assistance/Safety	Autopilot Monarch feature	false	1	0
+FEATURE_autopilotSnapshots	Feature flag	Driver assistance/Safety	Autopilot snapshot recording	false	1	0
+FEATURE_autopilotStopAlerting	Feature flag	Driver assistance/Safety	Autopilot stop alerting; AP stop alerting	false	1	0
+FEATURE_autopilotTelemetryInChina	Feature flag	Driver assistance/Safety	Autopilot telemetry in China	false	1	0
+FEATURE_autoshiftDREnabled	Feature flag	Driver assistance/Safety	Auto D/R shifting; tried enabling, no UI on the car, reverted	false	1	0
+FEATURE_blindspotWarningEnabled	Feature flag	Driver assistance/Safety	Blind-spot collision warning	true	1	0
+FEATURE_bluezEnabled	Feature flag	Network/Connectivity	BlueZ Bluetooth stack	false	1	0
+FEATURE_browserEnabled	Feature flag	Entertainment/Media	Web browser	true	1	0
+FEATURE_cabinCameraDisabled	Feature flag	Body/Comfort	Disable cabin camera	false	1	0
+FEATURE_calendarEnabled	Feature flag	System/Other	Calendar	true	1	0
+FEATURE_cameraEnabled	Feature flag	Entertainment/Media	Camera	true	1	0
+FEATURE_canlogsDataExportEnabled	Feature flag	System/Other	CAN log data export	false	1	0
+FEATURE_cellBrowserEnabled	Feature flag	Entertainment/Media	Use the browser on cellular	true	1	0
+FEATURE_cellGameEnabled	Feature flag	Entertainment/Media	Play games on cellular	true	1	0
+FEATURE_cellStreamingMediaEnabled	Feature flag	Entertainment/Media	Use streaming media on cellular	true	1	0
+FEATURE_cellVideoEnabled	Feature flag	Entertainment/Media	Watch video on cellular	true	1	0
+FEATURE_cellVideoMaxMb	Feature flag	Entertainment/Media	Video data / bitrate cap (MB)	51200	2	0
+FEATURE_chargeFeature3Enabled	Feature flag	Navigation/Energy	Charging feature 3	false	1	0
+FEATURE_chargeLimitMax	Feature flag	Navigation/Energy	Maximum charge limit	100	2	0
+FEATURE_cloudProfiles	Feature flag	Network/Connectivity	Cloud driver profiles; cloud driver profiles (currently on)	true	1	0
+FEATURE_collectHotspotInfo	Feature flag	System/Other	Collect hotspot information	false	1	0
+FEATURE_connectivityStandby	Feature flag	System/Other	Connectivity standby	false	1	0
+FEATURE_customerUSBMapUpdate	Feature flag	Navigation/Energy	Customer USB map update	false	1	0
+FEATURE_dasACMOverrideFleetSpeed	Feature flag	Driver assistance/Safety	Autopilot fleet speed override	false	1	0
+FEATURE_dasDriveOnNavEnabled	Feature flag	Driver assistance/Safety	Autopilot drives along the navigation route	true	1	0
+FEATURE_dasDriveOnNavMapsOkay	Feature flag	Driver assistance/Safety	Navigation-assist map status OK	true	1	0
+FEATURE_dasHasFSDStopsMaps	Feature flag	Driver assistance/Safety	FSD stop map data	false	1	0
+FEATURE_dasLaneSupportSystemEnabled	Feature flag	Driver assistance/Safety	Lane support system	false	1	0
+FEATURE_dasNoConfirmULCEnabled	Feature flag	Driver assistance/Safety	No-confirmation lane change; no-confirmation lane change (ULC)	false	1	0
+FEATURE_dashcamEncryption	Feature flag	Entertainment/Media	Dashcam encryption	false	1	0
+FEATURE_dcr12VThreshold	Feature flag	System/Other	12V discharge threshold	17mOhms	2	0
+FEATURE_defaultCarAPIKeepAliveMins	Feature flag	System/Other	Vehicle API keep-alive minutes	10	2	0
+FEATURE_derivedLoadshedFeature	Feature flag	System/Other	Derived load shedding	true	1	0
+FEATURE_devHistoryLogsDisabled	Feature flag	System/Other	Disable development history logs	false	1	0
+FEATURE_dinerAppAuthMode	Feature flag	Entertainment/Media	Diner app authentication mode	mothership	2	0
+FEATURE_disable5GNR	Feature flag	Network/Connectivity	Disable 5G NR; disable 5G NR	true	1	0
+FEATURE_disableAlternativeRoutesWithTripPlan	Feature flag	Navigation/Energy	Disable alternative routes in trip planning	false	1	0
+FEATURE_disableAlternativeTripPlans	Feature flag	System/Other	Disable alternative trip plans	false	1	0
+FEATURE_disableAssistantPersonalities	Feature flag	Voice/Assistant	Disable voice assistant personalities	@invalid	2	0
+FEATURE_disableAssistantVoices	Feature flag	Voice/Assistant	Disable voice assistant voices	@invalid	2	0
+FEATURE_disableAvoidHighway	Feature flag	System/Other	Disable the avoid-highways option	false	1	0
+FEATURE_disableAvoidUTurn	Feature flag	System/Other	Disable the avoid-U-turns option	false	1	0
+FEATURE_disableChargerArrivalProfile	Feature flag	Navigation/Energy	Disable charger arrival charge-level profile	false	1	0
+FEATURE_disableChargerGraphDynamicLoading	Feature flag	Navigation/Energy	Disable dynamic loading of the charging curve	false	1	0
+FEATURE_disableChargingSiteMaps	Feature flag	Navigation/Energy	Disable charging-site maps	true	1	0
+FEATURE_disableDirectProbes	Feature flag	System/Other	Disable direct probes	true	1	0
+FEATURE_disableEngVoiceRecUploads	Feature flag	Voice/Assistant	Disable English voice-recognition uploads	false	1	0
+FEATURE_disableEvapDrying	Feature flag	System/Other	Disable evaporator drying	true	1	0
+FEATURE_disableGrok	Feature flag	Voice/Assistant	Disable Grok assistant; disable Grok (keep false)	false	1	0
+FEATURE_disableHeadlightFailedAlert	Feature flag	System/Other	Turn off headlight-failure alerts	true	1	0
+FEATURE_disableHeatOnNav	Feature flag	Navigation/Energy	Disable heating while navigating	false	1	0
+FEATURE_disableHvacCameraOnlyDefog	Feature flag	Body/Comfort	Disable camera-only defogging	true	1	0
+FEATURE_disableKernelAsyncSuspend	Feature flag	System/Other	Disable kernel async suspend	false	1	0
+FEATURE_disableMapManagerInternalReroute	Feature flag	Navigation/Energy	Disable map-manager internal rerouting	false	1	0
+FEATURE_disableMediaSourceSlacker	Feature flag	Entertainment/Media	Disable Slacker media source	false	1	0
+FEATURE_disableMediaStreamCache	Feature flag	Entertainment/Media	Disable media stream cache	false	1	0
+FEATURE_disableNavVendorFallback	Feature flag	Navigation/Energy	Disable navigation vendor fallback	false	1	0
+FEATURE_disableNavigationArrival	Feature flag	Navigation/Energy	Disable navigation arrival prompts	false	1	0
+FEATURE_disableOnlineRouting	Feature flag	System/Other	Disable online route planning	false	1	0
+FEATURE_disablePassengerPlay	Feature flag	Driver assistance/Safety	Disable passenger play; disable passenger play (keep false; true is stricter)	false	1	0
+FEATURE_disableQueueSiteMapsFastPolling	Feature flag	Navigation/Energy	Disable fast polling of queueing charging-site maps	false	1	0
+FEATURE_disableR79Restrictions	Feature flag	Driver assistance/Safety	Turn off European R79 restrictions; turn off European R79 restrictions (reverted, off by default)	false	1	0
+FEATURE_disableRealtimePricingUpdate	Feature flag	System/Other	Disable real-time pricing updates	false	1	0
+FEATURE_disableRecalcAltPlansInEtaUpdate	Feature flag	Network/Connectivity	Do not recalculate alternative routes on ETA updates	false	1	0
+FEATURE_disableRerouteNearDestination	Feature flag	Navigation/Energy	Do not reroute near the destination	false	1	0
+FEATURE_disableSettingsLocalBackup	Feature flag	System/Other	Disable local settings backup	false	1	0
+FEATURE_disableSlackerVehicleAccount	Feature flag	Entertainment/Media	Disable Slacker vehicle account	false	1	0
+FEATURE_disableSpotifyVehicleAccount	Feature flag	Entertainment/Media	Disable Spotify vehicle account	false	1	0
+FEATURE_disableSuperchargerLocalizedBillingCalculator	Feature flag	Navigation/Energy	Disable Supercharger localized billing calculation	false	1	0
+FEATURE_disableUserPreferredRoutes	Feature flag	Navigation/Energy	Disable user-preferred routes	false	1	0
+FEATURE_disableWeatherForecasts	Feature flag	Navigation/Energy	Disable weather forecasts	true	1	0
+FEATURE_disableXhciUSBPanic	Feature flag	System/Other	Disable XHCI USB panic protection	false	1	0
+FEATURE_disallowedAppIds	Feature flag	System/Other	List of disallowed apps	[]	2	0
+FEATURE_doubaoApp	Feature flag	Entertainment/Media	Doubao app	true	1	0
+FEATURE_driverProfilesEnabled	Feature flag	System/Other	Driver profiles	true	1	0
+FEATURE_dynamicTriggers	Feature flag	System/Other	Dynamic triggers	true	1	0
+FEATURE_earlyAccess	Feature flag	System/Other	Early access	false	1	0
+FEATURE_earlyWaveCellNetworkingOk	Feature flag	Network/Connectivity	Early-wave cellular networking OK flag	false	1	0
+FEATURE_eggWotEnabled	Feature flag	Entertainment/Media	Easter egg feature; unknown easter egg feature (blind testing not recommended)	false	1	0
+FEATURE_enableActiveTrafficOnRoute	Feature flag	Navigation/Energy	Live traffic on route	true	1	0
+FEATURE_enableAlternativeRoutes	Feature flag	Navigation/Energy	Alternative routes	true	1	0
+FEATURE_enableAlternativeRoutesWhenDriving	Feature flag	Navigation/Energy	Show alternative routes while driving	true	1	0
+FEATURE_enableAutoHOVShadowMode	Feature flag	System/Other	Auto HOV lane shadow mode	false	1	0
+FEATURE_enableAutocompleteTelemetry	Feature flag	System/Other	Search autocomplete telemetry	false	1	0
+FEATURE_enableAutopilotAirPurge	Feature flag	Driver assistance/Safety	Autopilot air purge	false	1	0
+FEATURE_enableAverageSpeedZone	Feature flag	System/Other	Average-speed zone	false	1	0
+FEATURE_enableBetterRouteAvailable	Feature flag	Navigation/Energy	Better-route-available prompt	true	1	0
+FEATURE_enableCOP1BatteryHeating	Feature flag	Navigation/Energy	Battery preconditioning	false	1	0
+FEATURE_enableCOP1CabinHeatingBatteryHeating	Feature flag	Body/Comfort	Battery preconditioning while heating the cabin	false	1	0
+FEATURE_enableCOP1HighSHOperation	Feature flag	Navigation/Energy	Battery heating operation at high charge level	true	1	0
+FEATURE_enableChargeOnSolar	Feature flag	Navigation/Energy	Charge on solar	true	1	0
+FEATURE_enableCityStreetsReroute	Feature flag	Navigation/Energy	City-streets rerouting	false	1	0
+FEATURE_enableCombineWaypoints	Feature flag	Navigation/Energy	Combine waypoints	false	1	0
+FEATURE_enableCompLiquidPumpOut	Feature flag	System/Other	Coolant pump discharge	true	1	0
+FEATURE_enableConnmanRestart	Feature flag	Network/Connectivity	Allow restarting the connection manager	true	1	0
+FEATURE_enableConservativeBatteryHeating	Feature flag	Navigation/Energy	Conservative battery heating	false	1	0
+FEATURE_enableCoolantDasTarget	Feature flag	Driver assistance/Safety	Autopilot coolant target temperature	false	1	0
+FEATURE_enableCustomerTHSAlerts	Feature flag	System/Other	Customer THS alerts	false	1	0
+FEATURE_enableDeadReckoningLocalizeImprovement	Feature flag	System/Other	Dead-reckoning localization improvement	true	1	0
+FEATURE_enableDeadReckoningLocalizeShadowMode	Feature flag	System/Other	Dead-reckoning localization shadow mode	false	1	0
+FEATURE_enableDefaultApTempTarget	Feature flag	System/Other	Default Autopilot temperature target	false	1	0
+FEATURE_enableECallpp	Feature flag	System/Other	eCall enhanced emergency calling	false	1	0
+FEATURE_enableEUFSDBehavior	Feature flag	Driver assistance/Safety	European FSD behavior; European FSD behavior (already enabled)	false	1	0
+FEATURE_enableEXVFastCalibration	Feature flag	System/Other	Electronic expansion valve fast calibration	false	1	0
+FEATURE_enableEdgeCostSubgraph	Feature flag	System/Other	Edge-cost subgraph	false	1	0
+FEATURE_enableExternalCompositor	Feature flag	System/Other	External compositor	false	1	0
+FEATURE_enableFailureLogUpload	Feature flag	System/Other	Failure log upload	true	1	0
+FEATURE_enableFakeEdge	Feature flag	System/Other	Fake edge	true	1	0
+FEATURE_enableFakeEdgeOrigin	Feature flag	System/Other	Fake edge origin	true	1	0
+FEATURE_enableFixedRoutes	Feature flag	Navigation/Energy	Fixed routes	false	1	0
+FEATURE_enableForcedAirCameraHeater	Feature flag	Entertainment/Media	Forced-air camera heater	false	1	0
+FEATURE_enableGoogleSemanticTiles	Feature flag	Navigation/Energy	Google semantic map tiles	true	1	0
+FEATURE_enableGoogleSemanticTraffic	Feature flag	Navigation/Energy	Google semantic traffic	true	1	0
+FEATURE_enableGrokEarlyAccess	Feature flag	Voice/Assistant	Grok early access; Grok early access (writable but lost on reboot)	false	1	0
+FEATURE_enableGrokForcedOverride	Feature flag	Voice/Assistant	Force-enable Grok; force-allow Grok (writable but lost on reboot)	false	1	0
+FEATURE_enableHVACAPFanHeaterControl	Feature flag	Body/Comfort	HVAC Autopilot fan/heater control	false	1	0
+FEATURE_enableHermesTripData	Feature flag	System/Other	Hermes trip data	false	1	0
+FEATURE_enableHvacAPFoggingMonitor	Feature flag	Body/Comfort	HVAC Autopilot fogging monitor	false	1	0
+FEATURE_enableHvacControlsFeatures1	Feature flag	Body/Comfort	HVAC control extension features 1; HVAC extended controls 1 (experimental, try with care)	false	1	0
+FEATURE_enableHvacControlsFeatures2	Feature flag	Body/Comfort	HVAC control extension features 2; HVAC extended controls 2 (experimental, try with care)	false	1	0
+FEATURE_enableHvacLimpMode	Feature flag	Body/Comfort	HVAC limp mode	false	1	0
+FEATURE_enableHvacNotifications	Feature flag	Body/Comfort	HVAC notifications	true	1	0
+FEATURE_enableHvacVOCPurgeRoutine	Feature flag	Body/Comfort	HVAC VOC purge routine	false	1	0
+FEATURE_enableHvacWeatherDataBasedHumidityControls	Feature flag	Body/Comfort	Weather-based humidity control	false	1	0
+FEATURE_enableIncreasedEvapRampRate	Feature flag	System/Other	Increase evaporator ramp rate	false	1	0
+FEATURE_enableIncrementalHovSubgraph	Feature flag	System/Other	Incremental HOV subgraph	false	1	0
+FEATURE_enableIso15118	Feature flag	System/Other	ISO 15118 charging protocol	false	1	0
+FEATURE_enableJunctionView	Feature flag	Driver assistance/Safety	Junction view	true	1	0
+FEATURE_enableLTNGTelemetry	Feature flag	System/Other	LTNG telemetry	false	1	0
+FEATURE_enableLatestMapSupport	Feature flag	Navigation/Energy	Latest map support	true	1	0
+FEATURE_enableLocalizerMlp	Feature flag	System/Other	Localizer MLP model	false	1	0
+FEATURE_enableLocalizerUseCachedCost	Feature flag	System/Other	Localizer uses cached cost	false	1	0
+FEATURE_enableLocalizerUseCachedCostWhenNav	Feature flag	Navigation/Energy	Localizer uses cached cost while navigating	false	1	0
+FEATURE_enableLouverAutoDetection	Feature flag	System/Other	Intake grille louver auto-detection	false	1	0
+FEATURE_enableMaintenanceSummary	Feature flag	System/Other	Maintenance summary; maintenance summary UI	true	1	0
+FEATURE_enableMediaDemoMode	Feature flag	Entertainment/Media	Media demo mode; media demo mode (for demos)	false	1	0
+FEATURE_enableModemBusy	Feature flag	Network/Connectivity	Modem busy state	false	1	0
+FEATURE_enableMultiRadiusAutocomplete	Feature flag	System/Other	Multi-radius search autocomplete	false	1	0
+FEATURE_enableNVMemShield	Feature flag	System/Other	NV memory protection	false	1	0
+FEATURE_enableNavServiceDestinationBehavior	Feature flag	Navigation/Energy	Navigation-service destination behavior	false	1	0
+FEATURE_enableNavServiceTripPlanning	Feature flag	Navigation/Energy	Navigation-service trip planning	false	1	0
+FEATURE_enableNavVoiceDownload	Feature flag	Navigation/Energy	Navigation voice download	false	1	0
+FEATURE_enableNavigationMPPSupport	Feature flag	Navigation/Energy	Navigation MPP support	true	1	0
+FEATURE_enableNewGooglePlacesApi	Feature flag	Navigation/Energy	New Google Places API	false	1	0
+FEATURE_enableNoiseRecDiagIcon	Feature flag	System/Other	Noise-recording diagnostic icon	false	1	0
+FEATURE_enableOnlineLocalizer	Feature flag	System/Other	Online localizer	true	1	0
+FEATURE_enableOwnershipTransferQRCode	Feature flag	System/Other	Vehicle ownership transfer QR code	false	1	0
+FEATURE_enablePLLReset	Feature flag	System/Other	PLL reset	false	1	0
+FEATURE_enableParalleledTripSegmentRequest	Feature flag	System/Other	Paralleled trip-segment requests	false	1	0
+FEATURE_enablePipewire	Feature flag	System/Other	PipeWire audio service	false	1	0
+FEATURE_enablePlaceRefresh	Feature flag	System/Other	Place refresh	true	1	0
+FEATURE_enablePrefetchReroute	Feature flag	Navigation/Energy	Prefetch reroute	false	1	0
+FEATURE_enableProactiveReroutes	Feature flag	Navigation/Energy	Proactive reroutes	false	1	0
+FEATURE_enableQQMusicSdkPlayer	Feature flag	Entertainment/Media	QQ Music SDK player	true	1	0
+FEATURE_enableQuickDropPopup	Feature flag	System/Other	Quick-drop popup; quick-toggle popup	false	1	0
+FEATURE_enableRerouteButtons	Feature flag	Navigation/Energy	Reroute buttons	true	1	0
+FEATURE_enableRerouteNearDestination	Feature flag	Navigation/Energy	Reroute near destination	false	1	0
+FEATURE_enableRoadClosedNotification	Feature flag	System/Other	Road-closed notifications	true	1	0
+FEATURE_enableRoadObjectsOnRoute	Feature flag	Navigation/Energy	Road objects on route; road-surface objects on the navigation route	true	1	0
+FEATURE_enableRouteAvoidConstruction	Feature flag	Navigation/Energy	Route avoids construction	false	1	0
+FEATURE_enableRouteHistoryCache	Feature flag	Navigation/Energy	Route history cache	false	1	0
+FEATURE_enableSOVFVehicleFeaturesPanel	Feature flag	System/Other	SOVF vehicle features panel	true	1	0
+FEATURE_enableSUIAlertsPanel	Feature flag	System/Other	SUI alerts panel	true	1	0
+FEATURE_enableSearchAlongRoute	Feature flag	Navigation/Energy	Search along route	true	1	0
+FEATURE_enableSearchForAutocomplete	Feature flag	System/Other	Autocomplete search	false	1	0
+FEATURE_enableSeatAdjustment	Feature flag	Body/Comfort	Seat adjustment UI; seat adjustment (verified working and written to the database, survives reboot)	true	1	0
+FEATURE_enableSpeedCamAlerts	Feature flag	Driver assistance/Safety	Speed camera alerts	false	1	0
+FEATURE_enableSpeedLimitFromSigns	Feature flag	Driver assistance/Safety	Speed-limit sign recognition	false	1	0
+FEATURE_enableStartFsdFromPark	Feature flag	Driver assistance/Safety	Start FSD from Park; start FSD from Park (already enabled)	true	1	0
+FEATURE_enableSuperchargerCongestionForecast	Feature flag	Navigation/Energy	Supercharger congestion forecast	false	1	0
+FEATURE_enableTeslaLanePositionAlgo	Feature flag	Driver assistance/Safety	Tesla lane-position algorithm	true	1	0
+FEATURE_enableTeslaPlaceSearch	Feature flag	System/Other	Tesla place search	false	1	0
+FEATURE_enableTeslaTtsService	Feature flag	Voice/Assistant	Tesla text-to-speech service	true	1	0
+FEATURE_enableTestDriveMode	Feature flag	Driver assistance/Safety	Test drive mode	false	1	0
+FEATURE_enableThermalDriverlessSelfTest	Feature flag	Navigation/Energy	Thermal driverless self-test	false	1	0
+FEATURE_enableThermalPowerBudget	Feature flag	Navigation/Energy	Thermal power budget	false	1	0
+FEATURE_enableTriggerOffRouteReroute	Feature flag	Navigation/Energy	Off-route reroute trigger	false	1	0
+FEATURE_enableUnrealApViz	Feature flag	Driver assistance/Safety	High-fidelity FSD visualization; high-fidelity FSD visualization (reverted, off by default)	false	1	0
+FEATURE_enableUserFacingLowFlowDeliveryAlert	Feature flag	System/Other	Low-flow delivery alert	false	1	0
+FEATURE_enableVendorManeuver	Feature flag	System/Other	Vendor maneuver commands	true	1	0
+FEATURE_enableVerboseAlerts	Feature flag	System/Other	Verbose alerts	true	1	0
+FEATURE_enableVoiceGuidanceModeOption	Feature flag	Voice/Assistant	Voice guidance mode option	true	1	0
+FEATURE_enableWakeOnIP	Feature flag	Network/Connectivity	Wake on IP	true	1	0
+FEATURE_enableWeather	Feature flag	Navigation/Energy	Weather	true	1	0
+FEATURE_enableWeatherOverlay	Feature flag	Navigation/Energy	Weather overlay	true	1	0
+FEATURE_enableZenrin	Feature flag	System/Other	Zenrin maps	false	1	0
+FEATURE_ethtraceAutoCapture	Feature flag	System/Other	Ethernet packet capture auto-capture	false	1	0
+FEATURE_ethtraceAutoUpload	Feature flag	System/Other	Ethernet packet capture auto-upload	false	1	0
+FEATURE_euFsdAllowRegionOverride	Feature flag	Driver assistance/Safety	FSD region override; FSD region override (already enabled)	false	1	0
+FEATURE_euFsdAllowedCountryCodes	Feature flag	Driver assistance/Safety	FSD allowed country codes	[CHN]	2	0
+FEATURE_fallbackToRawCoordForTrtIdCalculation	Feature flag	System/Other	Raw-coordinate fallback calculation	false	1	0
+FEATURE_fleetId	Feature flag	System/Other	Fleet ID	0x0	2	0
+FEATURE_forceDisableMPP	Feature flag	System/Other	Force-disable MPP	false	1	0
+FEATURE_forceOnlineMPP	Feature flag	System/Other	Force online MPP	false	1	0
+FEATURE_forceUseRawStartingPoint	Feature flag	System/Other	Force use of raw starting point	false	1	0
+FEATURE_forceUseRestrictedOfflineCostModel	Feature flag	System/Other	Force restricted offline cost model	false	1	0
+FEATURE_forceValhallaSpeedLimits	Feature flag	Driver assistance/Safety	Force Valhalla speed limits	false	1	0
+FEATURE_fsdBetaEarlyAccess	Feature flag	Driver assistance/Safety	FSD Beta early access	false	1	0
+FEATURE_ftraceAutoEnable	Feature flag	System/Other	ftrace auto-enable	false	1	0
+FEATURE_fullSelfDriving	Feature flag	Driver assistance/Safety	Full Self-Driving FSD; FSD feature flag (already enabled)	false	1	0
+FEATURE_google3DBuildingsEnabled	Feature flag	Navigation/Energy	Google 3D buildings	true	1	0
+FEATURE_googleVectorAPIOptions	Feature flag	Navigation/Energy	Google vector map options	MCYJ5E517XR2JC	2	0
+FEATURE_googleVectorTrafficColorMap	Feature flag	Navigation/Energy	Google traffic color map	{#702222:2,#97413b:1,#a92727:2,#f24e42:1,#f5c025:0,#ffcf43:0}	2	0
+FEATURE_googleVectorTrafficWidthSpecs	Feature flag	Navigation/Energy	Google traffic line-width specs	[0.75,1,20]	2	0
+FEATURE_guestMode	Feature flag	Entertainment/Media	Guest mode	false	1	0
+FEATURE_hardlockUnsignedCmds	Feature flag	System/Other	Hard-lock unsigned commands (system lock); write rejected by the system; system rejects writes	true	0	1
+FEATURE_hasFullSelfDrivingNavMaps	Feature flag	Driver assistance/Safety	FSD navigation map data	true	1	0
+FEATURE_hasGrandfatheredSpotifySlackerAccount	Feature flag	Entertainment/Media	Keep grandfathered Spotify/Slacker account	false	1	0
+FEATURE_homelinkEnabled	Feature flag	Body/Comfort	HomeLink garage-door control; HomeLink garage-door control	false	1	0
+FEATURE_ignoreFixedRouteGeometry	Feature flag	Navigation/Energy	Ignore fixed-route geometry	false	1	0
+FEATURE_ignorePassengerPlaySeatSensor	Feature flag	Body/Comfort	Ignore passenger-play seat sensor; ignore front-passenger seat sensor (reverted, off by default)	false	1	0
+FEATURE_inVehiclePurchasingEnabled	Feature flag	System/Other	In-vehicle purchasing	true	1	0
+FEATURE_interventionFeedbackCardTimeoutSeconds	Feature flag	System/Other	Intervention feedback card timeout in seconds	0	2	0
+FEATURE_jsonVitalUpload	Feature flag	System/Other	JSON vital data upload	false	1	0
+FEATURE_laneDepartureWarningEnabled	Feature flag	Driver assistance/Safety	Lane departure warning	true	1	0
+FEATURE_latchedDelivered	Feature flag	System/Other	Delivered latch state (system lock); write rejected by the system; system rejects writes	true	0	1
+FEATURE_liveVehicleLocationIndicatorEnabled	Feature flag	System/Other	Live vehicle location indicator	true	1	0
+FEATURE_logUploadWithoutWiFi	Feature flag	Network/Connectivity	Upload logs without Wi-Fi	false	1	0
+FEATURE_managedChargingHysteresisStartThreshold	Feature flag	System/Other	Managed charging start hysteresis threshold	36000.000	2	0
+FEATURE_managedChargingHysteresisStopThreshold	Feature flag	System/Other	Managed charging stop hysteresis threshold	-36000.000	2	0
+FEATURE_managedChargingMinimumPower	Feature flag	System/Other	Managed charging minimum power	1200.000	2	0
+FEATURE_minPercentSlowerToHideAltRouteLabel	Feature flag	Navigation/Energy	Slower-percentage threshold for hiding alternative-route labels	20.000	2	0
+FEATURE_mobileAccessDisableViaContactInfoEnabled	Feature flag	Network/Connectivity	Disable mobile access via contact info	false	1	0
+FEATURE_mobileAccessEnabled	Feature flag	Network/Connectivity	Mobile app vehicle access; mobile app vehicle access (currently on)	true	1	0
+FEATURE_navigationEnabled	Feature flag	Navigation/Energy	Navigation	true	1	0
+FEATURE_navigationWaypoints	Feature flag	Navigation/Energy	Navigation waypoints	true	1	0
+FEATURE_navserviceWeatherDataEnabled	Feature flag	Navigation/Energy	Navigation-service weather data	false	1	0
+FEATURE_odinEcuBackup	Feature flag	System/Other	Odin ECU backup	true	1	0
+FEATURE_odinEnforcePossessionRequirement	Feature flag	System/Other	Odin possession-requirement enforcement	false	1	0
+FEATURE_odinEngineCommandExecutionMode	Feature flag	System/Other	Odin engine command execution mode	PackageDefault	2	0
+FEATURE_odinHrlDailyMb	Feature flag	System/Other	Odin daily data cap (MB)	96	2	0
+FEATURE_parkAssistEnabled	Feature flag	Driver assistance/Safety	Park assist	true	1	0
+FEATURE_paymentNeeded	Feature flag	System/Other	Payment-needed flag	false	1	0
+FEATURE_placesHistoryPerProfileEnabled	Feature flag	System/Other	Place history per driver profile	false	1	0
+FEATURE_powerRationalityVCLEFT	Feature flag	System/Other	Left body-controller power rationality	{vcleftCfgCutoffDynamicA:200,vcleftCfgCutoffDynamicB:-85,vcleftCfgCutoffDynamicC:0,vcleftCfgCutoffStaticA:150,vcleftCfgCutoffStaticB:-95,vcleftCfgCutoffStaticC:0,vcleftCfgCutoffThreshold0:11,vcleftCfgCutoffThreshold1:8,vcleftCfgCutoffTime0:2,vcleftCfgCutoffTime1:4,vcleftCfgRationalityDynamicA:80,vcleftCfgRationalityDynamicB:-65,vcleftCfgRationalityDynamicC:0,vcleftCfgRationalityStaticA:60,vcleftCfgRationalityStaticB:-95,vcleftCfgRationalityStaticC:0,vcleftCfgRationalityThreshold0:13,vcleftCfgRationalityThreshold1:12,vcleftCfgRationalityTime0:1,vcleftCfgRationalityTime1:2}	2	0
+FEATURE_powerRationalityVCRIGHT	Feature flag	System/Other	Right body-controller power rationality	{vcrightCfgCutoffDynamicA:200,vcrightCfgCutoffDynamicB:-85,vcrightCfgCutoffDynamicC:0,vcrightCfgCutoffStaticA:150,vcrightCfgCutoffStaticB:-95,vcrightCfgCutoffStaticC:0,vcrightCfgCutoffThreshold0:11,vcrightCfgCutoffThreshold1:8,vcrightCfgCutoffTime0:2,vcrightCfgCutoffTime1:4,vcrightCfgRationalityDynamicA:80,vcrightCfgRationalityDynamicB:-65,vcrightCfgRationalityDynamicC:0,vcrightCfgRationalityStaticA:60,vcrightCfgRationalityStaticB:-95,vcrightCfgRationalityStaticC:0,vcrightCfgRationalityThreshold0:13,vcrightCfgRationalityThreshold1:12,vcrightCfgRationalityTime0:1,vcrightCfgRationalityTime1:2}	2	0
+FEATURE_privacyLockProfileBlockingEnabled	Feature flag	System/Other	Privacy lock blocks profiles	true	1	0
+FEATURE_prodHistoryLogsEnabled	Feature flag	System/Other	Production history logs	false	1	0
+FEATURE_protoVitalUpload	Feature flag	System/Other	Vital data upload	true	1	0
+FEATURE_quietLogging	Feature flag	System/Other	Quiet logging	false	1	0
+FEATURE_ridesNavigationEnabled	Feature flag	Navigation/Energy	Rideshare / trip navigation	false	1	0
+FEATURE_satelliteMapTilesEnabled	Feature flag	Navigation/Energy	Satellite map tiles	true	1	0
+FEATURE_searchesAlongRouteMax	Feature flag	Navigation/Energy	Max searches along route	3	2	0
+FEATURE_serviceModeQrCodeEnabled	Feature flag	System/Other	Service mode QR code	true	1	0
+FEATURE_shorted12VCellTestMode	Feature flag	System/Other	12V cell short-circuit test mode	Active	2	0
+FEATURE_sleepFeature1	Feature flag	System/Other	Sleep experimental feature 1; sleep experimental flag 1	true	1	0
+FEATURE_sleepFeature2	Feature flag	System/Other	Sleep experimental feature 2; sleep experimental flag 2	true	1	0
+FEATURE_speedLimit	Feature flag	Driver assistance/Safety	Speed limit value	0	2	0
+FEATURE_speedLimitChillOverride	Feature flag	Driver assistance/Safety	Speed limit Chill-mode override	false	1	0
+FEATURE_speedTestPublicHotspot	Feature flag	System/Other	Public hotspot speed test	false	1	0
+FEATURE_streamingRadioEnabled	Feature flag	Entertainment/Media	Streaming radio	true	1	0
+FEATURE_subgraphLocalizerMode	Feature flag	System/Other	Subgraph localizer mode	Disabled	2	0
+FEATURE_superchargerQueue	Feature flag	Navigation/Energy	Supercharger queue	false	1	0
+FEATURE_superchargerQueueAutoDequeueGeofence	Feature flag	Navigation/Energy	Supercharger queue auto-dequeue geofence	1	2	0
+FEATURE_superchargerQueueNudgeDelay	Feature flag	Navigation/Energy	Supercharger queue nudge delay	5	2	0
+FEATURE_superchargingEnabled	Feature flag	Navigation/Energy	Supercharging	true	1	0
+FEATURE_supportDinerApp	Feature flag	Entertainment/Media	Diner app; diner app	false	1	0
+FEATURE_suppressFleetStreamingLocationAlert	Feature flag	System/Other	Suppress fleet streaming location alerts	true	1	0
+FEATURE_suspendFullSelfDriving	Feature flag	Driver assistance/Safety	Suspend Full Self-Driving	false	1	0
+FEATURE_tcpdumpEnabled	Feature flag	System/Other	tcpdump packet capture	false	1	0
+FEATURE_teslaAutoparkDisabled	Feature flag	Driver assistance/Safety	Disable Autopark; Autopark disable (false = not disabled)	false	1	0
+FEATURE_teslaElectricNewSiteAddedNotificationTimeLimitM	Feature flag	System/Other	New Supercharger notification time limit (minutes)	1440	2	0
+FEATURE_teslaInsuranceTelemetry	Feature flag	System/Other	Tesla insurance telemetry	false	1	0
+FEATURE_teslaInsuranceTelemetryUndelivered	Feature flag	System/Other	Undelivered-vehicle insurance telemetry	false	1	0
+FEATURE_testDriveEnableAPFeatures	Feature flag	Driver assistance/Safety	Enable Autopilot features in test drives; enable AP in test drive mode	false	1	0
+FEATURE_tileCacheEnabled	Feature flag	Navigation/Energy	Map tile cache	true	1	0
+FEATURE_trafficMapTilesEnabled	Feature flag	Navigation/Energy	Traffic map tiles	true	1	0
+FEATURE_trovePrimaryUpdaterEnabled	Feature flag	System/Other	Trove primary updater	false	1	0
+FEATURE_tunerPingEnabled	Feature flag	Entertainment/Media	Radio ping	false	1	0
+FEATURE_tunerStationArtEnabled	Feature flag	Entertainment/Media	Station cover art	true	1	0
+FEATURE_tvoiceDisabled	Feature flag	Voice/Assistant	Disable Tesla voice (Tvoice)	true	1	0
+FEATURE_upkeepModeSupported	Feature flag	System/Other	Upkeep mode supported	false	1	0
+FEATURE_useCachedFixedRoutes	Feature flag	Navigation/Energy	Use cached fixed routes	false	1	0
+FEATURE_useElevationLocalization	Feature flag	System/Other	Use elevation localization	false	1	0
+FEATURE_useMapMatchedCarLocation	Feature flag	Navigation/Energy	Use map-matched car location	false	1	0
+FEATURE_useWayLaneProb	Feature flag	Driver assistance/Safety	Use lane probability	false	1	0
+FEATURE_userPreferredRoutesConfig	Feature flag	Navigation/Energy	User-preferred routes config	{driven_trace_dp_tolerance_meters:3,preferred_routes_destination_match_radius_meters:50,preferred_routes_max_send_count:15}	2	0
+FEATURE_userPresenceDetection	Feature flag	Body/Comfort	Occupant presence detection	false	1	0
+FEATURE_vcsecEcuConfigMap	Feature flag	Navigation/Energy	VCSEC ECU config map	{protoBytes:8201150d0000803f10141d000040402078282858b4016050,protoCRC:2043230175}	2	0
+FEATURE_vectorMapTilesEnabled	Feature flag	Navigation/Energy	Vector map tiles	true	1	0
+FEATURE_vehicleAccountMigrateByEpoch	Feature flag	System/Other	Vehicle account migration by epoch	-1	2	0
+FEATURE_videoChatEnabled	Feature flag	Entertainment/Media	Video chat	true	1	0
+FEATURE_visionSpeedLimitControlEnabled	Feature flag	Driver assistance/Safety	Vision speed-limit control; vision speed-limit control (driving-safety related, use care)	true	1	0
+FEATURE_voyagerTripPlan	Feature flag	System/Other	Voyager trip planning	false	1	0
+FEATURE_voyagerTripPlanDisabled	Feature flag	System/Other	Disable Voyager trip planning	false	1	0
+FEATURE_wakeWord	Feature flag	Voice/Assistant	Voice wake word	false	1	0
+FEATURE_wakeWordDisabled	Feature flag	Voice/Assistant	Disable voice wake word	false	1	0
+FEATURE_wave1	Feature flag	System/Other	Wave 1 staged rollout test	false	1	0
+FEATURE_webcamEnabled	Feature flag	Entertainment/Media	In-car camera	true	1	0
+FEATURE_welcomeAppPromptAttempts	Feature flag	System/Other	Welcome app prompt attempts	10	2	0
+FEATURE_widevineAllowedMinimumCDMVersion	Feature flag	System/Other	Widevine minimum CDM version	4.10.3050.0	2	0
+FEATURE_wifiDisabledMode	Feature flag	Network/Connectivity	Wi-Fi disable mode; WiFi disable mode	false	1	0

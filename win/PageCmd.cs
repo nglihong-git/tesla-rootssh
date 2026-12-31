@@ -15,16 +15,16 @@ internal static class PageCmd
         int y = 16;
         void Add(Control c) => root.Controls.Add(c);
 
-        var h1 = Ui.H1("自定义命令"); h1.Location = new Point(20, y); Add(h1); y += 36;
-        var sub = Ui.Sub1("输入任意单行 Linux 命令，按 Enter 或点「发送 (Enter)」，通过 SSH 在车机上执行，输出/报错实时显示。"); sub.Location = new Point(20, y); Add(sub); y += 30;
+        var h1 = Ui.H1("Custom Command"); h1.Location = new Point(20, y); Add(h1); y += 36;
+        var sub = Ui.Sub1("Enter any single-line Linux command, press Enter or click \"Send (Enter)\", and it runs on the car over SSH with output/errors shown live."); sub.Location = new Point(20, y); Add(sub); y += 30;
 
-        Add(new Label { Text = "快捷填入：", AutoSize = true, ForeColor = Ui.Sub, Location = new Point(20, y + 4) });
+        Add(new Label { Text = "Quick fill:", AutoSize = true, ForeColor = Ui.Sub, Location = new Point(20, y + 4) });
         var input = new TextBox { Location = new Point(20, y + 28), Width = 760 };
         int bx = 100;
         foreach (var (t, c) in new[]
         {
-            ("系统信息", "cat /proc/version"), ("磁盘空间", "df"),
-            ("内存信息", "cat /proc/meminfo"), ("配置表", "/usr/local/bin/ldvs | head -n 30")
+            ("System info", "cat /proc/version"), ("Disk space", "df"),
+            ("Memory info", "cat /proc/meminfo"), ("Config table", "/usr/local/bin/ldvs | head -n 30")
         })
         {
             var b = Ui.Btn(t, 84); b.Location = new Point(bx, y); Add(b);
@@ -32,9 +32,9 @@ internal static class PageCmd
             bx += 90;
         }
         y += 28; Add(input);
-        var send = Ui.Primary("发送 (Enter)", 110); send.Location = new Point(790, y); Add(send);
-        var stop = Ui.Btn("停止", 70); stop.Location = new Point(908, y); Add(stop);
-        var clr = Ui.Btn("清屏", 70); clr.Location = new Point(984, y); Add(clr);
+        var send = Ui.Primary("Send (Enter)", 110); send.Location = new Point(790, y); Add(send);
+        var stop = Ui.Btn("Stop", 70); stop.Location = new Point(908, y); Add(stop);
+        var clr = Ui.Btn("Clear", 70); clr.Location = new Point(984, y); Add(clr);
         y += 40;
 
         var output = new TextBox
@@ -46,7 +46,7 @@ internal static class PageCmd
         };
         Add(output);
         y += 428;
-        var hint = Ui.Sub1("通道未连通时会提示 ssh 报错；先在①页点「一键制作」或「只启动 SSH 通道」。");
+        var hint = Ui.Sub1("If the tunnel is not connected you will see an ssh error; first click \"One-click build\" or \"Start SSH tunnel only\" on page 1.");
         hint.Location = new Point(20, y); Add(hint);
 
         var history = new List<string>();
@@ -67,15 +67,15 @@ internal static class PageCmd
             try
             {
                 var (rc, o) = await Backend.SshRunAsync(c, 60000);
-                if (cts.IsCancellationRequested) { Print("[已停止]\r\n"); }
+                if (cts.IsCancellationRequested) { Print("[stopped]\r\n"); }
                 else
                 {
                     Print(o);
                     if (!o.EndsWith("\n")) Print("\r\n");
-                    if (rc != 0) Print($"[退出码 {rc}]\r\n");
+                    if (rc != 0) Print($"[exit code {rc}]\r\n");
                 }
             }
-            catch (Exception ex) { Print("[异常] " + ex.Message + "\r\n"); }
+            catch (Exception ex) { Print("[error] " + ex.Message + "\r\n"); }
             finally { running = false; send.Enabled = true; cts = new CancellationTokenSource(); }
         }
 
@@ -97,7 +97,7 @@ internal static class PageCmd
                 input.SelectionStart = input.Text.Length;
             }
         };
-        stop.Click += (s, e) => { cts.Cancel(); Print("\r\n[已请求停止]\r\n"); };
+        stop.Click += (s, e) => { cts.Cancel(); Print("\r\n[stop requested]\r\n"); };
         clr.Click += (s, e) => output.Clear();
         return root;
     }

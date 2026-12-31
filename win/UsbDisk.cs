@@ -18,7 +18,7 @@ public sealed class DiskInfo
     public long Lba => Sectors - 2;
     public bool Removable => Media.Contains("Removable", StringComparison.OrdinalIgnoreCase)
                              || Interface.Contains("USB", StringComparison.OrdinalIgnoreCase);
-    public string Label => $"PhysicalDrive{Index} | {Model} | {Size / 1e9:F1} GB | {Sectors} 扇区";
+    public string Label => $"PhysicalDrive{Index} | {Model} | {Size / 1e9:F1} GB | {Sectors} sectors";
 }
 
 public static class UsbDisk
@@ -29,13 +29,13 @@ public static class UsbDisk
     public static byte[] BuildPayload(string cmd)
     {
         var payload = Encoding.UTF8.GetBytes(Sig + "\nE:REMOVE_CMD=" + cmd + "\n");
-        if (payload.Length > PayloadLen) throw new ArgumentException("命令过长");
+        if (payload.Length > PayloadLen) throw new ArgumentException("Command too long");
         var buf = new byte[PayloadLen];
         Array.Copy(payload, buf, payload.Length);
         return buf;
     }
 
-    // 枚举物理磁盘（PowerShell Win32_DiskDrive -> JSON）
+    // Enumerate physical disks (PowerShell Win32_DiskDrive -> JSON)
     public static List<DiskInfo> List()
     {
         var list = new List<DiskInfo>();
@@ -146,7 +146,7 @@ public static class UsbDisk
         return 0;
     }
 
-    // 真实逻辑扇区大小（512 / 4096 …）。4Kn 盘上按 512 读写会直接 ERROR_INVALID_PARAMETER
+    // Real logical sector size (512 / 4096 ...). Reading/writing 512-byte units on a 4Kn drive gives ERROR_INVALID_PARAMETER directly
     internal static long QueryBytesPerSector(IntPtr h)
     {
         IntPtr buf = Marshal.AllocHGlobal(1024);
@@ -154,7 +154,7 @@ public static class UsbDisk
         {
             if (DeviceIoControlRaw(h, IOCTL_DISK_GET_DRIVE_GEOMETRY_EX, IntPtr.Zero, 0, buf, 1024, out _, IntPtr.Zero))
             {
-                // DISK_GEOMETRY_EX：LARGE_INTEGER Cylinders(0..7) / uint MediaType(8) /
+                // DISK_GEOMETRY_EX: LARGE_INTEGER Cylinders(0..7) / uint MediaType(8) /
                 // uint TracksPerCylinder(12) / uint SectorsPerTrack(16) / uint BytesPerSector(20)
                 uint bps = (uint)Marshal.ReadInt32(buf, 20);
                 if (bps >= 512 && bps <= 65536 && (bps & (bps - 1)) == 0) return bps;
@@ -164,20 +164,20 @@ public static class UsbDisk
         return 512;
     }
 
-    // 载荷落点：保持原有语义（总扇区(512) - 2 的那个 512 字节区间），再对齐到真实扇区边界
+    // Payload location: keep the original semantics (the 512-byte region at total-sectors(512) - 2), then align to the real sector boundary
     private static long PayloadOffset(long len) => (len / 512 - 2) * 512;
 
     internal static string Win32Text(int e) => e switch
     {
-        5 => "拒绝访问（写盘需管理员权限；若已是管理员，多为目标扇区在已挂载卷内、卷没卸载被拒）",
-        19 => "U 盘写保护（物理锁开关打开，或卷被挂成只读）",
-        21 => "设备未就绪（U 盘被拔出或未被识别）",
-        23 => "数据校验错误（U 盘有坏块）",
-        32 => "设备被占用（关掉资源管理器里该 U 盘窗口或杀毒软件后重试）",
-        87 => "参数错误（扇区大小不匹配，多半是 4Kn 盘）",
-        1117 => "设备 I/O 错误（U 盘可能损坏）",
-        121 => "信号灯超时（设备无响应）",
-        _ => "Win32 错误码 " + e
+        5 => "Access denied (writing the drive needs administrator rights; if already admin, usually the target sector is inside a mounted volume that was not dismounted)",
+        19 => "USB drive is write-protected (physical lock switch on, or volume mounted read-only)",
+        21 => "Device not ready (USB drive removed or not recognized)",
+        23 => "Data checksum error (USB drive has bad blocks)",
+        32 => "Device in use (close the Explorer window for this USB drive or the antivirus, then retry)",
+        87 => "Invalid parameter (sector size mismatch, most likely a 4Kn drive)",
+        1117 => "Device I/O error (USB drive may be damaged)",
+        121 => "Semaphore timeout (device not responding)",
+        _ => "Win32 error code " + e
     };
 
     public sealed class OpResult
@@ -186,7 +186,7 @@ public static class UsbDisk
         public string Msg = "";
         public long Lba;
         public string Backup = "";
-        public byte[]? Sector;          // 载荷所在的那 512 字节
+        public byte[]? Sector;          // the 512 bytes holding the payload
         public long BytesPerSector = 512;
         public long DiskLength;
         public int Win32;
@@ -217,23 +217,25 @@ public static class UsbDisk
         err = 0; return true;
     }
 
-    // ── 卷锁定 / 卸载 ──
-    // Windows 规定：对物理盘的裸写不能落到任何「已挂载卷」的扇区，否则 WriteFile 返回
-    // ERROR_ACCESS_DENIED(5)，即使进程是管理员也一样。写前必须枚举该盘上的卷，逐个
-    // FSCTL_LOCK_VOLUME → FSCTL_DISMOUNT_VOLUME，写完再解锁。这是 Win32DiskImager 同款做法。
+    // -- Volume lock / dismount --
+    // Windows rule: a raw write to a physical disk must not land in any mounted
+    // volume's sectors, or WriteFile returns ERROR_ACCESS_DENIED(5), even for an
+    // admin process. Before writing, enumerate the disk's volumes and run
+    // FSCTL_LOCK_VOLUME → FSCTL_DISMOUNT_VOLUME on each, unlocking afterwards.
+    // This is the same approach Win32DiskImager uses.
     internal sealed class VolLock
     {
         public readonly List<IntPtr> Handles = new();
         public readonly List<string> Names = new();
         public string Err = "";
         public int CountOnDisk = 0;
-        // 枚举卷失败时 CountOnDisk 仍是 0，Count < CountOnDisk 判断会漏掉 Err —— 用这个兜底。
+        // If volume enumeration fails, CountOnDisk is still 0 and a Count < CountOnDisk check would miss Err; this is the fallback.
         public bool Failed => Err.Length > 0 && Handles.Count < Math.Max(CountOnDisk, 1);
     }
 
     private static bool VolumeOnDisk(IntPtr vol, int diskIndex)
     {
-        // VOLUME_DISK_EXTENTS: ULONG NumberOfDiskExtents + 4 pad, 之后每项 DISK_EXTENT 24 字节
+        // VOLUME_DISK_EXTENTS: ULONG NumberOfDiskExtents + 4 pad, then each DISK_EXTENT is 24 bytes
         // DISK_EXTENT: DWORD DiskNumber + 4 pad + LARGE_INTEGER StartingOffset + LARGE_INTEGER ExtentLength
         var buf = new byte[8 + 24 * 64];
         if (!DeviceIoControlBytes(vol, IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS, IntPtr.Zero, 0,
@@ -253,7 +255,7 @@ public static class UsbDisk
         var res = new VolLock();
         var sb = new StringBuilder(260);
         IntPtr find = FindFirstVolumeW(sb, (uint)sb.Capacity);
-        if (find == new IntPtr(-1)) { res.Err = "枚举卷失败：" + Win32Text(Marshal.GetLastWin32Error()); return res; }
+        if (find == new IntPtr(-1)) { res.Err = "Volume enumeration failed: " + Win32Text(Marshal.GetLastWin32Error()); return res; }
         try
         {
             do
@@ -274,14 +276,14 @@ public static class UsbDisk
                 }
                 if (!locked)
                 {
-                    res.Err = "卷 " + vpath + " 无法锁定（" + Win32Text(Marshal.GetLastWin32Error()) + "）";
+                    res.Err = "Volume " + vpath + " cannot be locked (" + Win32Text(Marshal.GetLastWin32Error()) + ")";
                     CloseHandle(hv); continue;
                 }
-                // 先把卷的脏页刷盘再 dismount —— dismount 之后卷已卸载，FlushFileBuffers 无意义
+                // Flush the volume's dirty pages before dismounting; after dismount the volume is gone and FlushFileBuffers is meaningless
                 FlushFileBuffers(hv);
                 if (!DeviceIoControlRaw(hv, FSCTL_DISMOUNT_VOLUME, IntPtr.Zero, 0, IntPtr.Zero, 0, out _, IntPtr.Zero))
                 {
-                    res.Err = "卷 " + vpath + " 卸载失败（" + Win32Text(Marshal.GetLastWin32Error()) + "）";
+                    res.Err = "Volume " + vpath + " dismount failed (" + Win32Text(Marshal.GetLastWin32Error()) + ")";
                     DeviceIoControlRaw(hv, FSCTL_UNLOCK_VOLUME, IntPtr.Zero, 0, IntPtr.Zero, 0, out _, IntPtr.Zero);
                     CloseHandle(hv); continue;
                 }
@@ -306,13 +308,13 @@ public static class UsbDisk
 
     internal static string WriteFailText(int e) => e switch
     {
-        5 => "写扇区被拒（ERROR_ACCESS_DENIED）：目标扇区在已挂载卷内、卷未能卸载，或被其他程序占用。"
-             + "请关闭资源管理器/杀毒软件对该盘的占用后重试（本程序已尝试自动锁定并卸载卷）。",
-        32 => "设备被占用（残留句柄未释放），关掉占用该盘的程序后重试",
+        5 => "Sector write denied (ERROR_ACCESS_DENIED): the target sector is inside a mounted volume that could not be dismounted, or is held by another program. "
+             + "Close anything holding the drive (Explorer/antivirus) and retry (this app already tried to lock and dismount the volumes automatically).",
+        32 => "Device in use (a stale handle has not been released); close the program holding the drive and retry",
         _ => Win32Text(e)
     };
 
-    // 读出载荷所在的整个逻辑扇区，返回其中的 512 字节载荷区
+    // Read the whole logical sector holding the payload and return its 512-byte payload region
     private static bool ReadPayloadRegion(IntPtr h, long sectorOff, long bs, int inSector, out byte[] payload, out int err)
     {
         var buf = new byte[bs];
@@ -322,7 +324,7 @@ public static class UsbDisk
         return true;
     }
 
-    // 轻量几何探测：只读设备长度与逻辑扇区大小，用于界面显示真实 LBA（WMI 的 Size 未必准）
+    // Lightweight geometry probe: read only the device length and logical sector size, for showing the real LBA in the UI (WMI Size is not always accurate)
     public static bool TryGeometry(int index, out long diskLength, out long bytesPerSector, out long lba, out string err)
     {
         diskLength = 0; bytesPerSector = 0; lba = 0; err = "";
@@ -331,7 +333,7 @@ public static class UsbDisk
         try
         {
             long len = DiskLength(h);
-            if (len <= 0) { err = "读不到磁盘大小"; return false; }
+            if (len <= 0) { err = "Cannot read disk size"; return false; }
             long bs = QueryBytesPerSector(h);
             diskLength = len; bytesPerSector = bs;
             lba = PayloadOffset(len) / bs;
@@ -344,11 +346,11 @@ public static class UsbDisk
     {
         var r = new OpResult();
         var h = CreateFileW(Dev(index), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero, OPEN_EXISTING, 0, IntPtr.Zero);
-        if (h == new IntPtr(-1)) { r.Win32 = Marshal.GetLastWin32Error(); r.Msg = "打不开磁盘：" + Win32Text(r.Win32); return r; }
+        if (h == new IntPtr(-1)) { r.Win32 = Marshal.GetLastWin32Error(); r.Msg = "Cannot open disk: " + Win32Text(r.Win32); return r; }
         try
         {
             long len = DiskLength(h);
-            if (len <= 0) { r.Msg = "读不到磁盘大小"; return r; }
+            if (len <= 0) { r.Msg = "Cannot read disk size"; return r; }
             long bs = QueryBytesPerSector(h);
             long off = PayloadOffset(len);
             long sectorOff = off / bs * bs;
@@ -358,13 +360,13 @@ public static class UsbDisk
             if (!ReadPayloadRegion(h, sectorOff, bs, inSector, out var sector, out int e))
             {
                 r.Win32 = e;
-                r.Msg = "读扇区失败：" + Win32Text(e);
+                r.Msg = "Sector read failed: " + Win32Text(e);
                 return r;
             }
             r.Sector = sector;
             var txt = Encoding.UTF8.GetString(sector);
             r.Ok = true;
-            r.Msg = txt.Contains("E:REMOVE_CMD=") ? "本盘已含触发命令" : "本盘末区为空/非触发盘";
+            r.Msg = txt.Contains("E:REMOVE_CMD=") ? "This drive already contains a trigger command" : "This drive's tail region is empty / not a trigger drive";
             return r;
         }
         finally { CloseHandle(h); }
@@ -373,7 +375,7 @@ public static class UsbDisk
     public static OpResult Write(int index, string cmd, bool allowSystem = false)
     {
         var r = new OpResult();
-        if (index == 0 && !allowSystem) { r.Msg = "拒绝写磁盘 0（系统盘）。请插入 U 盘后重选。"; return r; }
+        if (index == 0 && !allowSystem) { r.Msg = "Refusing to write disk 0 (system disk). Insert a USB drive and reselect."; return r; }
 
         long sectorOff, bs;
         int inSector;
@@ -381,61 +383,61 @@ public static class UsbDisk
 
         var h = CreateFileW(Dev(index), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
                             IntPtr.Zero, OPEN_EXISTING, FILE_FLAG_WRITE_THROUGH, IntPtr.Zero);
-        if (h == new IntPtr(-1)) { r.Win32 = Marshal.GetLastWin32Error(); r.Msg = "打不开磁盘：" + Win32Text(r.Win32); return r; }
+        if (h == new IntPtr(-1)) { r.Win32 = Marshal.GetLastWin32Error(); r.Msg = "Cannot open disk: " + Win32Text(r.Win32); return r; }
         VolLock? vl = null;
         try
         {
             long len = DiskLength(h);
-            if (len <= 0) { r.Msg = "读不到磁盘大小"; return r; }
+            if (len <= 0) { r.Msg = "Cannot read disk size"; return r; }
             bs = QueryBytesPerSector(h);
             long off = PayloadOffset(len);
             sectorOff = off / bs * bs;
             inSector = (int)(off - sectorOff);
             r.Lba = sectorOff / bs; r.BytesPerSector = bs; r.DiskLength = len;
 
-            // 0) 锁定并卸载该盘上所有卷（裸写落在已挂载卷的扇区会被 ERROR_ACCESS_DENIED 拒掉）
+            // 0) Lock and dismount every volume on the disk (a raw write landing in a mounted volume's sectors is rejected with ERROR_ACCESS_DENIED)
             vl = LockVolumesOnDisk(index);
             if (vl.Handles.Count < vl.CountOnDisk || vl.Failed)
             {
                 r.Win32 = 5;
-                r.Msg = "写盘前无法卸载该盘上的卷：" + (vl.Err.Length > 0 ? vl.Err : "未知错误")
-                        + "。请先关掉资源管理器/杀毒软件对该盘的占用，或右键「弹出」该 U 盘后重试。";
+                r.Msg = "Cannot dismount the volumes on this disk before writing: " + (vl.Err.Length > 0 ? vl.Err : "unknown error")
+                        + ". Close anything holding the drive (Explorer/antivirus), or right-click and eject the USB drive, then retry.";
                 return r;
             }
 
-            // 1) 读回整个扇区（4Kn 盘也要整块读写）
+            // 1) Read back the whole sector (4Kn drives must also be read/written as whole blocks)
             var buf = new byte[bs];
             if (!ReadAt(h, sectorOff, bs, buf, out int e))
             {
                 r.Win32 = e;
-                r.Msg = "读原扇区失败：" + Win32Text(e);
+                r.Msg = "Failed to read the original sector: " + Win32Text(e);
                 return r;
             }
 
-            // 2) 备份原扇区
+            // 2) Back up the original sector
             var bdir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TeslaRootSSH", "backups");
             Directory.CreateDirectory(bdir);
             bname = $"PhysicalDrive{index}_LBA{r.Lba}_{DateTime.Now:yyyyMMdd_HHmmss}.bak";
             try { File.WriteAllBytes(Path.Combine(bdir, bname), buf); } catch { bname = ""; }
 
-            // 3) 改尾部 512 字节，整块写回
+            // 3) Modify the trailing 512 bytes and write the whole block back
             var payload = BuildPayload(cmd);
             Array.Copy(payload, 0, buf, inSector, PayloadLen);
             if (!WriteAt(h, sectorOff, bs, buf, out e))
             {
                 r.Win32 = e;
-                r.Msg = "写扇区失败：" + WriteFailText(e);
+                r.Msg = "Sector write failed: " + WriteFailText(e);
                 return r;
             }
         }
         finally { ReleaseVolumes(vl!); CloseHandle(h); }
 
-        // 4) 关掉句柄重新打开做校验，绕开写缓存
+        // 4) Close the handle and reopen to verify, bypassing the write cache
         var hv = CreateFileW(Dev(index), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero, OPEN_EXISTING, 0, IntPtr.Zero);
         if (hv == new IntPtr(-1))
         {
             r.Win32 = Marshal.GetLastWin32Error();
-            r.Msg = "写入已提交，但重新打开校验失败：" + Win32Text(r.Win32);
+            r.Msg = "Write committed, but reopening for verification failed: " + Win32Text(r.Win32);
             return r;
         }
         try
@@ -443,7 +445,7 @@ public static class UsbDisk
             if (!ReadPayloadRegion(hv, sectorOff, bs, inSector, out var back, out int e))
             {
                 r.Win32 = e;
-                r.Msg = "写入已提交，但回读失败：" + Win32Text(e);
+                r.Msg = "Write committed, but readback failed: " + Win32Text(e);
                 return r;
             }
             var expected = BuildPayload(cmd);
@@ -451,12 +453,12 @@ public static class UsbDisk
             for (int i = 0; i < PayloadLen; i++) if (back[i] != expected[i]) { diff = i; break; }
             if (diff >= 0)
             {
-                r.Msg = $"回读校验失败：第 {diff} 字节不一致（读出 0x{back[diff]:X2}，应为 0x{expected[diff]:X2}）。" +
-                        "多为 U 盘容量虚标或末尾区块不可写，换一个 U 盘再试。";
+                r.Msg = $"Readback verification failed: byte {diff} differs (read 0x{back[diff]:X2}, expected 0x{expected[diff]:X2}). " +
+                        "Usually the USB drive's capacity is faked or its tail blocks are not writable; try another USB drive.";
                 return r;
             }
             r.Ok = true; r.Backup = bname;
-            r.Msg = $"成功：只写末 512 字节（LBA {r.Lba}，{bs} 字节扇区），未清空 U 盘。";
+            r.Msg = $"Success: wrote only the last 512 bytes (LBA {r.Lba}, {bs}-byte sectors); the USB drive was not wiped.";
             return r;
         }
         finally { CloseHandle(hv); }
@@ -467,52 +469,52 @@ public static class UsbDisk
         var r = new OpResult();
         var bdir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TeslaRootSSH", "backups");
         var files = Directory.Exists(bdir) ? Directory.GetFiles(bdir, $"PhysicalDrive{index}_LBA*.bak") : Array.Empty<string>();
-        if (files.Length == 0) { r.Msg = "没有该盘的扇区备份"; return r; }
+        if (files.Length == 0) { r.Msg = "No sector backup for this drive"; return r; }
         Array.Sort(files);
         var data = File.ReadAllBytes(files[^1]);
 
         var h = CreateFileW(Dev(index), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
                             IntPtr.Zero, OPEN_EXISTING, FILE_FLAG_WRITE_THROUGH, IntPtr.Zero);
-        if (h == new IntPtr(-1)) { r.Win32 = Marshal.GetLastWin32Error(); r.Msg = "打不开磁盘：" + Win32Text(r.Win32); return r; }
+        if (h == new IntPtr(-1)) { r.Win32 = Marshal.GetLastWin32Error(); r.Msg = "Cannot open disk: " + Win32Text(r.Win32); return r; }
         VolLock? vl = null;
         try
         {
             long len = DiskLength(h);
-            if (len <= 0) { r.Msg = "读不到磁盘大小"; return r; }
+            if (len <= 0) { r.Msg = "Cannot read disk size"; return r; }
             long bs = QueryBytesPerSector(h);
             long off = PayloadOffset(len);
             long sectorOff = off / bs * bs;
             int inSector = (int)(off - sectorOff);
             r.Lba = sectorOff / bs; r.BytesPerSector = bs; r.DiskLength = len;
 
-            // 锁定并卸载该盘上所有卷，否则裸写会被 ERROR_ACCESS_DENIED 拒掉
+            // Lock and dismount every volume on the disk, or the raw write is rejected with ERROR_ACCESS_DENIED
             vl = LockVolumesOnDisk(index);
             if (vl.Handles.Count < vl.CountOnDisk || vl.Failed)
             {
                 r.Win32 = 5;
-                r.Msg = "恢复前无法卸载该盘上的卷：" + (vl.Err.Length > 0 ? vl.Err : "未知错误")
-                        + "。请先关掉资源管理器/杀毒软件对该盘的占用，或右键「弹出」该 U 盘后重试。";
+                r.Msg = "Cannot dismount the volumes on this disk before restoring: " + (vl.Err.Length > 0 ? vl.Err : "unknown error")
+                        + ". Close anything holding the drive (Explorer/antivirus), or right-click and eject the USB drive, then retry.";
                 return r;
             }
 
-            // 旧备份可能只有 512 字节（早期版本），也可能整个扇区
+            // An old backup may be only 512 bytes (early versions) or a whole sector
             var buf = new byte[bs];
             if (data.Length == bs) Array.Copy(data, buf, (int)bs);
             else if (data.Length == PayloadLen)
             {
-                if (!ReadAt(h, sectorOff, bs, buf, out int e0)) { r.Win32 = e0; r.Msg = "读扇区失败：" + Win32Text(e0); return r; }
+                if (!ReadAt(h, sectorOff, bs, buf, out int e0)) { r.Win32 = e0; r.Msg = "Sector read failed: " + Win32Text(e0); return r; }
                 Array.Copy(data, 0, buf, inSector, PayloadLen);
             }
-            else { r.Msg = $"备份文件长度异常（{data.Length} 字节）"; return r; }
+            else { r.Msg = $"Unexpected backup file length ({data.Length} bytes)"; return r; }
 
             if (!WriteAt(h, sectorOff, bs, buf, out int e))
             {
                 r.Win32 = e;
-                r.Msg = "恢复失败：" + WriteFailText(e);
+                r.Msg = "Restore failed: " + WriteFailText(e);
                 return r;
             }
             r.Ok = true;
-            r.Msg = "已恢复原扇区：" + Path.GetFileName(files[^1]);
+            r.Msg = "Original sector restored: " + Path.GetFileName(files[^1]);
             return r;
         }
         finally { ReleaseVolumes(vl!); CloseHandle(h); }

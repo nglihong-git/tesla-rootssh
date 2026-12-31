@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""用本机 IP/MAC + 本机密钥填充 fixip.template.sh，生成车机侧 fixip.sh。
+"""Fill fixip.template.sh with this machine's IP/MAC + local keys to generate the car-side fixip.sh.
 
-密钥不再随仓库 / 发布物分发：首次运行时在本机生成（见 sshkey.py），
-这里只把公钥和 id_rev 私钥渲染进下发的脚本。
+Keys are no longer shipped with the repo / release artifacts: they are generated locally on first run (see sshkey.py),
+and here only the public key and the id_rev private key are rendered into the delivered script.
 """
 import os
 import sys
@@ -27,7 +27,7 @@ def main():
             ips.append(x)
     mac = pc_mac() or ''
     if not ips:
-        sys.exit('[!] 没找到局域网 IPv4，检查网络连接')
+        sys.exit('[!] no LAN IPv4 found, check the network connection')
     tpl_path = os.path.join(HERE, 'fixip.template.sh')
     tpl = open(tpl_path, encoding='utf-8').read()
     out = (tpl.replace('__PC_IPS__', ' '.join(ips)).replace('__PC_MAC__', mac)
@@ -36,10 +36,10 @@ def main():
     dst = os.path.join(HERE, 'fixip.sh')
     open(dst, 'w', encoding='utf-8').write(out)
     os.chmod(dst, 0o755)
-    print('[+] 已生成 fixip.sh')
+    print('[+] generated fixip.sh')
     print('    PC_IPS =', ' '.join(ips))
     print('    PC_MAC =', mac)
-    print('    ssh 密钥目录 =', sshkey.key_dir())
+    print('    ssh key directory =', sshkey.key_dir())
 
 
 if __name__ == '__main__':

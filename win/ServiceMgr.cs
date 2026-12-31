@@ -42,24 +42,24 @@ public static class ServiceMgr
 
     public static void Start(out string msg) => Start(out msg, null, null);
 
-    // ips / mac：选定的网卡（PageHome 传进来）；为空时用本机全部局域网 IP。
-    // 启动 HTTP 之前先生成 fixip.sh——车机 GET /fixip.sh 时 agent_server 才读得到。
+    // ips / mac: the selected NIC (passed in from PageHome); empty means all local LAN IPs.
+    // Generate fixip.sh before starting HTTP, so agent_server can serve it when the car GETs /fixip.sh.
     public static void Start(out string msg, string? ips, string? mac)
     {
         Stop();
-        if (!File.Exists(Backend.PythonExe)) { msg = "找不到内嵌 python：" + Backend.PythonExe; return; }
+        if (!File.Exists(Backend.PythonExe)) { msg = "Embedded python not found: " + Backend.PythonExe; return; }
         try
         {
             if (!Fixip.Ensure(ips ?? "", mac ?? "", out var ferr))
             {
-                msg = "生成 fixip.sh 失败：" + ferr;
+                msg = "Failed to generate fixip.sh: " + ferr;
                 return;
             }
             Agent = Launch("agent_server.py", "agent.out");
             Rev = Launch("rev_ssh_server.py", "rev.out");
-            msg = "后台服务已启动（fixip.sh 已生成）：HTTP 8000 / 反向 SSH 2222";
+            msg = "Backend services started (fixip.sh generated): HTTP 8000 / reverse SSH 2222";
         }
-        catch (Exception ex) { msg = "启动失败：" + ex.Message; }
+        catch (Exception ex) { msg = "Failed to start: " + ex.Message; }
     }
 
     private static Process Launch(string script, string logName)
@@ -94,17 +94,17 @@ public static class ServiceMgr
         try { lock (_logLock) File.AppendAllText(path, line + "\r\n", Encoding.UTF8); } catch { }
     }
 
-    // 调试概要：本地 IP、三个端口监听状态、python 路径是否存在
+    // Debug summary: local IPs, listening state of the three ports, whether the python path exists
     public static string DiagSummary()
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"本地 IP：{LocalIps()}");
+        sb.AppendLine($"Local IP: {LocalIps()}");
         var ps = ListeningPorts();
-        sb.AppendLine($"HTTP 8000：{(ps.Contains(8000) ? "监听中 ✓" : "未监听 ✗")}    "
-                      + $"反向 SSH 2222：{(ps.Contains(2222) ? "监听中 ✓" : "未监听 ✗")}    "
-                      + $"车机隧道 2200：{(ps.Contains(2200) ? "已连接 ✓" : "未连接 ✗")}");
-        sb.AppendLine($"python：{Backend.PythonExe}  存在={(File.Exists(Backend.PythonExe) ? "是" : "否")}    "
-                      + $"scripts：{Backend.ScriptsDir}");
+        sb.AppendLine($"HTTP 8000: {(ps.Contains(8000) ? "listening ✓" : "not listening ✗")}    "
+                      + $"Reverse SSH 2222: {(ps.Contains(2222) ? "listening ✓" : "not listening ✗")}    "
+                      + $"Car tunnel 2200: {(ps.Contains(2200) ? "connected ✓" : "not connected ✗")}");
+        sb.AppendLine($"python: {Backend.PythonExe}  exists={(File.Exists(Backend.PythonExe) ? "yes" : "no")}    "
+                      + $"scripts: {Backend.ScriptsDir}");
         return sb.ToString();
     }
 
@@ -113,8 +113,9 @@ public static class ServiceMgr
         try { Agent?.Kill(true); } catch { }
         try { Rev?.Kill(true); } catch { }
         Agent = null; Rev = null;
-        // 句柄之外的孤儿：上次运行留下的 python 还占着 8000/2222（重启程序后
-        // Agent/Rev 为 null，Kill 不到）——只杀自己启动的两个进程永远清不掉它们。
+        // Orphans beyond our handles: python left over from a previous run still
+        // holds 8000/2222 (after an app restart Agent/Rev are null, so Kill cannot
+        // reach them); killing only the two processes we started never clears them.
         foreach (var (port, pid) in Listeners())
         {
             if (port != 8000 && port != 2222) continue;
@@ -122,8 +123,9 @@ public static class ServiceMgr
             {
                 using var p = Process.GetProcessById(pid);
                 if (!p.ProcessName.StartsWith("python", StringComparison.OrdinalIgnoreCase)) continue;
-                // 只杀自己内嵌的那份 python（Backend.PythonExe）：用户本机别的 Python 服务
-                // 恰好占着 :8000 时不能误杀。拿不到可执行路径（权限等）就跳过不杀。
+                // Kill only our own embedded python (Backend.PythonExe): never kill some
+                // other Python service of the user's that happens to hold :8000. If the
+                // executable path cannot be obtained (permissions etc.), skip it.
                 string exe;
                 try { exe = p.MainModule?.FileName ?? ""; }
                 catch { continue; }
@@ -135,7 +137,7 @@ public static class ServiceMgr
             }
             catch { }
         }
-        // 等端口真的释放（最多 1.5s），否则退出后紧刷的状态还是「已连通」
+        // Wait for the ports to actually free up (up to 1.5s), or the status refreshed right after stopping still says "connected"
         for (int i = 0; i < 15; i++)
         {
             var lp = ListeningPorts();
@@ -144,7 +146,7 @@ public static class ServiceMgr
         }
     }
 
-    // 以管理员身份重启自身（UAC 由用户确认）
+    // Relaunch ourselves as administrator (the user confirms the UAC prompt)
     public static void RelaunchElevated()
     {
         var psi = new ProcessStartInfo
@@ -158,9 +160,10 @@ public static class ServiceMgr
         System.Windows.Forms.Application.Exit();
     }
 
-    // 本机所有 TCP LISTENING 的 (端口, PID)。按本地地址串精确取端口号——
-    // 不能用 findstr :2200：那是子串匹配，:22000（Syncthing 等）会被当成 2200，
-    // 状态栏就一直显示「隧道已连通」、点停止服务也不变。
+    // All local TCP LISTENING (port, PID) pairs. Parse the port exactly from the
+    // local address string; findstr :2200 must not be used, as that is a substring
+    // match and :22000 (Syncthing etc.) would count as 2200, leaving the status
+    // bar stuck on "tunnel connected" even after stopping the services.
     private static IEnumerable<(int port, int pid)> Listeners()
     {
         var (_, o) = Backend.RunShell("netstat -ano");

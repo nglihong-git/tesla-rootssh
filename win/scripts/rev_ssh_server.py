@@ -8,7 +8,7 @@ import asyncssh
 BASE = os.path.dirname(os.path.abspath(__file__))
 if BASE not in sys.path:
     sys.path.insert(0, BASE)
-import sshkey  # 本机生成的 host_rev_key / id_rev.pub（不在仓库里）
+import sshkey  # locally generated host_rev_key / id_rev.pub (not in the repo)
 
 LOG = os.path.join(BASE, "rev_ssh.log")
 sshkey.ensure()
@@ -52,15 +52,15 @@ class RevSSHServer(asyncssh.SSHServer):
     def server_requested(self, listen_host, listen_port):
         logging.info("server_requested %s:%s", listen_host, listen_port)
         if listen_host in ("127.0.0.1", "localhost", "::1") and listen_port in ALLOWED_PORTS:
-            logging.info("  -> accept remote-forward %s:%s（隧道将映射到本机 → 2200 可用）",
+            logging.info("  -> accept remote-forward %s:%s(tunnel will map to this machine -> 2200 available)",
                          listen_host, listen_port)
             return True
-        logging.warning("  -> reject remote-forward %s:%s（非 127.0.0.1 或端口不在 %s）",
+        logging.warning("  -> reject remote-forward %s:%s(not 127.0.0.1 or port not in %s)",
                         listen_host, listen_port, ALLOWED_PORTS)
         return False
 
 async def main():
-    logging.info("starting reverse SSH server on 0.0.0.0:2222（等待车机反连）")
+    logging.info("starting reverse SSH server on 0.0.0.0:2222(waiting for the car to connect back)")
     try:
         await asyncssh.create_server(
             RevSSHServer,
@@ -71,7 +71,7 @@ async def main():
             encoding=None,
         )
     except Exception as exc:
-        logging.exception("bind 0.0.0.0:2222 失败（端口被占用/无权限？）: %s", exc)
+        logging.exception("bind 0.0.0.0:2222 failed (port in use / no permission?): %s", exc)
         raise
     logging.info("listening 0.0.0.0:2222")
     await asyncio.Future()

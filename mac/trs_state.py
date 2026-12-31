@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""记录「已经启用过哪些补丁/模块」，供车机重启后一键恢复使用。
+"""Record "which patches/modules have been enabled" for one-click restore after the car reboots.
 
-车机重启后 bind-mount / xpin / 标志文件全丢，但 /home 会保留（fixip.sh 就在这）。
-所以状态文件放 /home/tesla/.trs_state.json，重启后还能读回来照单重放。
+After a car reboot, bind-mounts / xpin / flag files are all lost, but /home is preserved (fixip.sh lives there).
+So the state file goes in /home/tesla/.trs_state.json and can be read back after reboot to replay as recorded.
 
-结构：
+Structure:
   {"mcu": 1, "webcam_full": 1, "live": 1, "noflash": 1,
    "groups": ["vent","fsd"], "noelon": 0, "sr": 2, "eap": 1}
 """
