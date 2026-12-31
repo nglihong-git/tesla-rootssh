@@ -11,7 +11,7 @@ public class MainForm : Form
     public MainForm()
     {
         Text = "Tesla One-Click Root + SSH Tunnel";
-        Width = 1280;
+        Width = 1320;
         Height = 920;
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(1100, 760);
