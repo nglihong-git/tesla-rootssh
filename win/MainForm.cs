@@ -17,8 +17,7 @@ public class MainForm : Form
         MinimumSize = new Size(1100, 760);
         Font = new Font("Segoe UI", 9F);
         BackColor = Color.FromArgb(30, 31, 34);
-        AutoScaleMode = AutoScaleMode.Dpi;
-        AutoScaleDimensions = new SizeF(96F, 96F);
+        AutoScaleMode = AutoScaleMode.None;
 
         tabs.Dock = DockStyle.Fill;
         tabs.Font = new Font("Segoe UI", 9.5F);
