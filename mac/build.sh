@@ -34,6 +34,10 @@ cp agent_server.py rev_ssh_server.py fixip.template.sh a.sh \
 cp -R lvm "$SCRIPTS/"
 
 echo "[3/5] Installing runtime dependencies into _vendor ..."
+if [ ! -x ".venv/bin/pip" ]; then
+    echo "  · .venv not found, creating it with python3 -m venv ..."
+    python3 -m venv .venv
+fi
 .venv/bin/pip install -q --target "$SCRIPTS/_vendor" asyncssh==2.21.1 capstone pyelftools
 find "$SCRIPTS/_vendor" -name '__pycache__' -type d -exec rm -rf {} + 2>/dev/null || true
 
@@ -42,8 +46,8 @@ cp app/RootSSH/Info.plist "$APP/Contents/Info.plist"
 cp ../assets/mac-AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
 echo "[5/5] Signing (persistent certificate, so the TCC grant stays valid across versions)..."
-if [ -x "$(dirname "$0")/sign.sh" ]; then
-    sh "$(dirname "$0")/sign.sh" "$APP"
+if [ -f "./sign.sh" ]; then
+    sh "./sign.sh" "$APP"
 else
     echo "  ⚠️ sign.sh not found, falling back to ad-hoc signing (every rebuild invalidates the 'Full Disk Access' grant)"
     codesign --force --deep --sign - "$APP"
