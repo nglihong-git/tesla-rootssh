@@ -1040,22 +1040,40 @@ def apply_live(do_restart=True, defer_restart=False):
     deferred = bool(defer_restart and not do_restart)
     steps = []
 
-    # 1) Back up the original run (first time only); generate a copy with the factory gate removed
-    cmd = ("if [ ! -f %s ]; then cp -f %s %s; fi; "
-           "awk %s %s > %s 2>/dev/null && chmod 755 %s; "
-           "n=$(awk '$2==\"%s\"' /proc/mounts | wc -l); "
-           "echo \"orig=$([ -f %s ] && echo yes || echo no) left=$n\""
-           % (HL_ORIG, HERMES_RUN, HL_ORIG, _AWK_STRIP_FACTORY, HL_ORIG,
+    # 0) First unmount old mounts on run: v1.1.10 and earlier noelon would bind-mount the sleep stub to
+    #    /etc/sv/hermes-livestream/run, since v1.1.11 NOELON_SVCS no longer includes it → revert_noelon
+    #    could not unmount that old stub layer (stacked left=2). When stacked with the old stub, step 1 would back up the stub as the "original run",
+    #    and the stub doesn't have RunSandbox → validation always fails. So we unmount layer by layer until clean, then back up.
+    if _is_mounted(HERMES_RUN):
+        uok, udet = _umount_all(HERMES_RUN)
+        steps.append({"step": "Clean up old hermes-livestream run mounts (old noelon stub/stacked layers)",
+                      "ok": uok, "detail": udet})
+        if not uok:
+            return steps, False
+
+    # 1) Back up the original run (at this point the original /etc/sv/hermes-livestream/run is visible), generate a copy with the factory gating removed
+    #    Include awk exit code in judgment: when awk fails to write, no longer blindly pass with orig=yes (previously this would leave a non-existent copy,
+    #    and the next step grep couldn't get a number, reporting "gating residue -1 lines").
+    cmd = ("cp -f %s %s && "
+           "awk %s %s > %s 2>/dev/null; r=$?; chmod 755 %s; "           "n=$(awk '$2==\"%s\"' /proc/mounts | wc -l); "
+           "echo \"orig=$([ -f %s ] && echo yes || echo no) awk=$r left=$n\""
+           % (HERMES_RUN, HL_ORIG, _AWK_STRIP_FACTORY, HL_ORIG,
               HL_PATCHED, HL_PATCHED, HERMES_RUN, HL_ORIG))
     ok, o, e = ssh_ok(cmd, timeout=60)
-    steps.append({"step": "Generate hermes-livestream run patch copy", "ok": ok and "orig=yes" in (o or ""),
-                  "detail": (o or e).strip()[-200:]})
-    if not (ok and "orig=yes" in (o or "")):
+    detail = (o or e).strip()[-200:]
+    good = ok and "orig=yes" in detail and "awk=0" in detail
+    steps.append({"step": "Generate hermes-livestream run patch copy", "ok": good, "detail": detail})
+    if not good:
         return steps, False
 
-    # 2) Confirm the copy really has no gate left (no is-factory-gated line should remain after removal)
-    ok, o, e = ssh_ok("LC_ALL=C grep -c 'is-factory-gated' %s 2>/dev/null; "
-                      "grep -c 'RunSandbox' %s 2>/dev/null" % (HL_PATCHED, HL_PATCHED), timeout=30)
+    # 2) Confirm that the copy indeed has no gating (after removal, there should be no more is-factory-gated lines)
+    ok, o, e = ssh_ok("if [ -f %s ]; then LC_ALL=C grep -c 'is-factory-gated' %s 2>/dev/null; "
+                      "grep -c 'RunSandbox' %s 2>/dev/null; else echo MISSING; fi"
+                      % (HL_PATCHED, HL_PATCHED, HL_PATCHED), timeout=30)
+    if "MISSING" in (o or ""):
+        steps.append({"step": "Verify hermes-livestream copy", "ok": False,
+                      "detail": "Copy %s does not exist (awk in previous step did not write it out)" % HL_PATCHED})
+        return steps, False
     nums = [x for x in (o or "").split() if x.isdigit()]
     gate_left = int(nums[0]) if len(nums) > 0 else -1
     has_run = int(nums[1]) if len(nums) > 1 else 0
@@ -1065,13 +1083,10 @@ def apply_live(do_restart=True, defer_restart=False):
     if not okp:
         return steps, False
 
-    # 3) bind-mount (no stacking if already mounted)
-    ok, o, e = ssh_ok(
-        "if awk -v t=%s '$2==t' /proc/mounts | grep -q .; then echo mounted; "
-        "else mount --bind %s %s && awk -v t=%s '$2==t{print \"mounted\"}' /proc/mounts; fi"
-        % (HERMES_RUN, HL_PATCHED, HERMES_RUN, HERMES_RUN), timeout=60)
+    # 3) bind-mount (skip only if source inode matches; if something else is mounted, unmount layer by layer before mounting, no stacking)
+    ok, o, e = ssh_ok(mount_copy_cmd(HERMES_RUN, HL_PATCHED), timeout=60)
     steps.append({"step": "bind-mount hermes-livestream run", "ok": ok and "mounted" in (o or ""),
-                  "detail": (o or e).strip()})
+                  "detail": (o or e).strip()[-200:]})
     if not (ok and "mounted" in (o or "")):
         return steps, False
 

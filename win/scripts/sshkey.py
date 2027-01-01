@@ -25,6 +25,18 @@ def key_dir():
     return os.path.join(appdata_dir(), "ssh")
 
 
+def run_dir():
+    """Writable directory at runtime: logs / job.txt / remote / fixip.sh / disk writing diagnostics may all write here.
+
+Cannot be written into the App bundle (Contents/Resources/scripts): any extra files in the bundle will break it
+    Code signing seal (codesign reports "a sealed resource is missing or invalid"),
+    macOS's TCC subsequently no longer recognizes the "Full Disk Access" authorization, and writing to /dev/rdiskN still results in EPERM after privilege escalation.
+    """
+    d = os.path.join(appdata_dir(), "run")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
 def _keygen_exe():
     """Windows' bundled OpenSSH is in System32\\OpenSSH; macOS/Linux use ssh-keygen from PATH directly."""
     if os.name == "nt":

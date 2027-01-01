@@ -104,7 +104,8 @@ def _write_diag_log(dev, exc):
     try:
         d = diagnose(dev)
         d['error'] = str(exc)
-        p = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+        import sshkey
+        p = os.path.join(sshkey.run_dir(),
                          'usb_diag_%s_%s.log'
                          % (str(dev).split('/')[-1], time.strftime('%Y%m%d_%H%M%S')))
         with open(p, 'w', encoding='utf-8') as f:

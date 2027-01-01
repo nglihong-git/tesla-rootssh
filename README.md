@@ -15,17 +15,16 @@ The Windows version (C# / .NET 10 WinForms) and macOS version (SwiftUI) have 1:1
 
 ## Table of Contents
 
-- [What It Does](#what-it-does)
+- [What it does](#what-it-does)
 - [Principle](#principle)
-- [Dual-Platform Comparison](#dual-platform-comparison)
-- [Repository Structure](#repository-structure)
-- [Quick Start](#quick-start)
-- [Five Pages](#five-pages)
-- [Building From Source](#building-from-source)
-- [Implementation Details and Known Pitfalls](#implementation-details-and-known-pitfalls)
+- [Dual-platform comparison](#dual-platform-comparison)
+- [Repository structure](#repository-structure)
+- [Quick start](#quick-start)
+- [Six pages](#six-pages)
+- [Build from source](#build-from-source)
+- [Implementation details and known pitfalls](#implementation-details-and-known-pitfalls)
 - [FAQ](#faq)
 - [Disclaimer](#disclaimer)
-
 ---
 
 ## What It Does
@@ -57,12 +56,11 @@ Once the tunnel is established, the GUI provides a **Configuration Switch Table*
   PC 127.0.0.1:2200 ──Tunnel──▶ Infotainment 127.0.0.1:2222  =  root shell
 ```
 
-- **Infotainment → PC:2222**: User is fixed as `rev`, authenticated with the `id_rev` private key; the server only allows forwarding to `{2200, 2201}` ports on `127.0.0.1/localhost/::1`
-- **PC → `root@127.0.0.1:2200`**: Uses the locally generated `id_tesla` private key to get the infotainment root shell
-- **Keys are not in the repository**: `id_tesla` / `id_rev` / `host_rev_key` are generated locally on first run by `sshkey.py` using `ssh-keygen`, placed in the app's private directory (mac: `~/Library/Application Support/TeslaRootSSH/ssh/`, win: `%APPDATA%\TeslaRootSSH\ssh\`). Only public keys are rendered into the dispatched `fixip.sh`; see the "Keys" section below for details.
-- **USB Payload Format**: `"Intel Raid ISM Cfg Sig. "` + `\nE:REMOVE_CMD=<command>\n`, zero-padded to 512 bytes; written to LBA = `Total Sectors - 2`
+- **Car → PC:2222**: User is fixed as `rev`, authenticated using the `id_rev` private key; the server only permits forwarding to `{2200, 2201}` ports on `127.0.0.1/localhost/::1`
+- **PC → `root@127.0.0.1:2200`**: Uses the locally generated `id_tesla` private key to obtain the car's root shell
+- **Keys are not in the repository**: `id_tesla` / `id_rev` / `host_rev_key` are generated locally on first run by `sshkey.py` using `ssh-keygen`, and placed in the app's private directory (mac: `~/Library/Application Support/TeslaRootSSH/ssh/`, win: `%APPDATA%\TeslaRootSSH\ssh\`). Runtime-generated files (logs / `fixip.sh` / `job.txt` / `remote/`) are also stored under `run/` in this private directory, **not written into the App package** (writing into the package breaks the signature seal → TCC authorization fails). Only public keys are rendered into `fixip.sh` for deployment; see the "Keys" section below for details.
+- **USB Payload Format**: `"Intel Raid ISM Cfg Sig. "` + `\nE:REMOVE_CMD=<command>\n`, zero-padded to 512 bytes; written to LBA = `total sectors - 2`
 - **Trigger Command**: `/bin/sh -c 'for H in <PC_IP>; do curl -fsS -m 3 -o /home/tesla/fixip.sh http://$H:8000/fixip.sh && break; done; chmod 755 /home/tesla/fixip.sh && sh /home/tesla/fixip.sh'`
-
 The `/home` partition persists across reboots, so **once deployed, subsequent reconnections do not require writing to the drive**, just click "Start SSH Tunnel Only".
 
 ### Choosing the Path First: 200.11 and Below → REMOVE_CMD Drive; 300.12 → LVM Trigger Drive
@@ -136,38 +134,35 @@ Section 2b of the UI has an "Infotainment Chipset" dropdown (AMD / Atom) and an 
 
 | Aspect | Windows Version | macOS Version |
 |---|---|---|
-| Interface | C# / .NET 10 WinForms | SwiftUI (`main.swift` single file) |
+| Interface | C# / .NET 10 WinForms | SwiftUI (single file `main.swift`) |
 | Backend | Embedded Windows Python 3.13 (`scripts/runtime/`) + asyncssh | System `/usr/bin/python3` + `_vendor/asyncssh` |
-| Disk Creation | `\\.\PhysicalDriveN` + WMI enumeration | `/dev/rdiskN` + `diskutil` |
-| Privilege Elevation | `app.manifest` asInvoker, prompts to right-click "Run as administrator" (UAC) when writing disk | `sudo` to run disk writing commands |
-| Firewall | `netsh advfirewall` | First-time system popup "Allow incoming connections" |
-| Business Scripts | `agent_server.py` / `rev_ssh_server.py` / `fixip.template.sh` / `a.sh` / Keys, **Byte-for-byte identical to original** | Same, identical files |
-| License Verification | Original `trs-activate.pages.dev` + machine binding, **Removed** | Same, removed |
-| Startup Page Debugging | Environment variable `TRS_PAGE=1..5` | Environment variable `ROOTSSH_PAGE=home/config/cmd/files/ai` |
+| Disk Imaging | `\\.\PhysicalDriveN` + WMI enumeration | `/dev/rdiskN` + `diskutil` |
+| Privilege Elevation | `app.manifest` asInvoker, prompts to right-click "Run as administrator" (UAC) when writing disk | Run disk writing command with `sudo` |
+| Firewall | `netsh advfirewall` | First-time system prompt "Allow incoming connections" |
+| Business Scripts | `agent_server.py` / `rev_ssh_server.py` / `fixip.template.sh` / `a.sh` / keys — **Byte-for-byte identical to the original** | Same as above, same files |
+| License Verification | Original `trs-activate.pages.dev` + machine binding — **Removed** | Same, removed |
+| Splash Screen Debugging | Environment variable `TRS_PAGE=1..6` | Environment variable `ROOTSSH_PAGE=home/config/cmd/files/ai/mcu` |
 | Crash Logs | `%APPDATA%\TeslaRootSSH\crash.log` | `~/Library/Application Support/TeslaRootSSH/` |
 
 `car_config.py` is the only business script with platform differences: the Windows branch writes backups to `%APPDATA%\TeslaRootSSH\backups` and forces stdout to UTF-8 (see [Known Pitfalls](#implementation-details-and-known-pitfalls)).
-
 ---
 
 ## Repository Structure
 
 ```
 tesla-rootssh/
-├── win/                      Windows Version (.NET 10 WinForms)
-│   ├── *.cs                  UI + business logic (Page*.cs correspond to five tabs)
-│   ├── TeslaRootSSH.csproj
+├── win/                      Windows version (.NET 10 WinForms)
+│   ├── *.cs                  UI + business logic (Page*.cs corresponds to six tabs)│   ├── TeslaRootSSH.csproj
 │   ├── app.manifest
 │   ├── catalog.tsv           Infotainment configuration item candidate table (320 items)
 │   └── scripts/              Python backend (embedded runtime/ not in repo)
 │       ├── agent_server.py   HTTP :8000
 │       ├── rev_ssh_server.py Reverse SSH :2222
 │       ├── car_config.py     Config read/write / dump / export
-│       ├── fixip.template.sh Infotainment script template
-│       ├── sshkey.py         Local key generation (id_tesla / id_rev / host_rev_key)
-│       └── a.sh              Infotainment resident agent (optional)
-├── mac/                      macOS Version (SwiftUI)
-│   ├── app/RootSSH/main.swift
+│       ├── fixip.template.sh Car script template
+│       └── sshkey.py         Local key generation (id_tesla / id_rev / host_rev_key)
+│       └── a.sh              Car persistent agent (optional)
+├── mac/                      macOS version (SwiftUI)│   ├── app/RootSSH/main.swift
 │   ├── app/RootSSH/Info.plist
 │   ├── build.sh              One-click compile + package + ad-hoc sign
 │   ├── run.sh                Start / stop 8000 + 2222
@@ -250,8 +245,7 @@ sudo .venv/bin/python lvm_usb.py --send-cmd "id; uname -a" /dev/rdiskN
 
 ---
 
-## Five Tabs
-
+## Six pages
 | Tab | Purpose |
 |---|---|
 | **① USB / SSH Channel** | Select network card (read IP / MAC), select USB drive (display target LBA), one-click build, SSH-only start, enter Root SSH, sector check, restore original USB sectors, real-time status and logs; **Zone 2b**: 300.12 LVM trigger drive (entire drive 128 MiB, clears the USB drive) + LVM drive check |
@@ -261,8 +255,7 @@ sudo .venv/bin/python lvm_usb.py --send-cmd "id; uname -a" /dev/rdiskN
 | **⑤ AI Assist** | Fill in your own OpenAI-compatible relay address / Key / model; AI **only selects modifiable items from the built-in candidates**, writing still goes through the car's `sdv` with readback verification |
 | **⑥ Car Patches** | All are "Modify built-in car binaries / libraries → bind-mount override → restart service", without modifying `/usr` originals. They become invalid after a car reboot and must be re-run. **A Sentry Playback**: Locate `QtCarServer`'s `hasMobileDashcamViewer / mobileDashcamViewerEnabled / hasWebcamFeature` by **symbol name** (no longer hardcoded offsets) + `libQtCarGUI` (three places: CN jump changed to jmp, entry always true, `WebcamSwitch::updateSwitch` removes premium gate), creates a remote recording flag file, and enables **real-time sentry** (`hermes-livestream` removes factory gate + `GUI_mobileCameraAccessEnabled=true`); there is also an independent button for **Full Capability Unlock** (referencing ZZctines/tesla-infoz-webcam-unlock): patches 10 `VehicleUtils` camera capability functions (Capabilities / Feature / MobileDashcam / Summon / Selfie / SentryPreviews / CabinCamera / Photobooth) across the three libraries `QtCarServer / libQtCarGUI / libQtCarVAPI` by symbol name to entry `b001c39090` (always true) + GUI's `WebCamSettings::isAvailable`, and creates `remote_photobooth_enabled`; **No Headlight Flash** (independent button): locates `WebcamCommandHandler::headlightTimerTick()` by symbol name, replaces entry 3 bytes with `31 c0 c3` (`xor eax,eax; ret`, factory `41 57 41` must be replaced as a whole block for stack balance), this tick writes `GUI_headLightFlashRequest` to 1 while the camera session is active, short-circuiting it so opening the live camera no longer flashes the headlights; video / audio / WebRTC and clearance lights, coming-home lighting, high beams, and turn signals remain completely untouched, sharing the `/tmp/QtCarServer.patched` copy with Zone A, which automatically re-applies these 3 bytes when Zone A is re-run; **B Library Patch Group**: `vent` (passenger vent / welcome animation), `theater` (theater / all-gear video / fullscreen in gear / Boombox), `drivemodes` (acceleration mode / traction / TLSSC / auto-shift: GUI+VAPI gated and writes `FEATURE_autoshiftDREnabled=true`, rollback restores original value / AP speed limit / USS ten zones), `otahide` (disable OTA / block update popups), `summon` (Smart Summon 10000m / config changes do not reboot), `fsd` (FSD control right / full capability unlock 24 places), `noelon` (17 service stubs + odin remote execution surface blocked); **C SR Display Enhancement**: `libApVizGodot` 18 dd patches + inject lane_smooth code page + `ap_visualization.zip` shader / color rewriting; **D EAP Without Module** (sdv switch method): AMD 300.12 precise hash goes through independent `libQtCarUtils` adaptation; other builds must first confirm that the `summon` config change auto-reboot patch is mounted, then write `VAPI_autopilot=Enhanced(2)` + a set of EAP `FEATURE_*` switches. Keepalive stops rewriting after the first VAPI write is fallen back, avoiding repeated triggers of configuration reboots; `/home/tesla/fixip.sh` starts on boot, leaving certificates / FSD exclusive switches untouched; **E One-Click Recovery After Car Reboot**: Every enablement is recorded in `/home/tesla/.trs_state.json` (preserved across `/home` reboots), replayed to order after reboot |
 
-`catalog.tsv` format: `Key Name \t Type \t Module \t Chinese Description \t Default Value \t ...` (320 items, expandable).
-
+`catalog.tsv` format: `key \t type \t module \t Chinese description \t default value \t ...` (320 items, can be expanded by yourself).
 ---
 
 ## Building from Source
@@ -352,4 +345,81 @@ EAP's `VAPI_autopilot=Enhanced` on AMD 300.12 triggers `CarConfigChangeProcessRe
 - Zone A Dashcam pre-checks `summon` reboot protection before enablement and refuses simultaneous enablement with `noelon`; QtCar service must maintain the same PID across two state samplings, otherwise Zone A automatically rolls back.
 - `drivemodes` enables `FEATURE_autoshiftDREnabled` in addition to GUI/VAPI gating, backing up the original value and verifying via readback first; rollback restores and verifies the original value.## Keys
 
-The root login private key for the car unit **`id_tesla`**, the reverse tunnel private key **`id_rev`**, and **`host_rev_key`** are not stored in the repository, and they are **no longer packaged into the dmg / zip**. During the first run (clicking "Start Service" / generating fixip.sh), they are generated locally by
+## Keys
+
+The car's root login private key **`id_tesla`**, reverse tunnel private key **`id_rev`**, and **`host_rev_key`** are not stored in the repository, nor are they **packaged into the dmg / zip** anymore. Upon first run (clicking "Start Service" / generating `fixip.sh`), they are generated on the local machine by `sshkey.py` using `ssh-keygen -t ed25519 -N ""` and placed in the app's private directory:
+
+- macOS: `~/Library/Application Support/TeslaRootSSH/ssh/`
+- Windows: `%APPDATA%\TeslaRootSSH\ssh\`
+
+Only the **public key** is rendered into `fixip.sh` / `ssh_agent.sh` (template placeholders `__AUTHORIZED_KEY__` / `__ID_REV_PRIV__`). The `id_tesla` private key always stays local and is used via the 2200 tunnel. `make_fixip.py` (mac) and `win/Fixip.cs` (win) handle the rendering.
+
+**Upgrading from older versions (v1.1.10 and earlier) requires rotating the keys.** The dmgs / zips of v1.1.10 and earlier packaged the same public/private key pair. Anyone who obtained an old release can connect to any car that has ever run an old version of `fixip.sh` (on the same subnet / hotspot / ZeroTier network). Upgrade steps:
+
+1. Update to the new version, and click "Start Service" first to generate new local keys;
+2. Delete the old public keys on the car side: `/home/tesla/.ssh/authorized_keys`, `/root/.ssh/authorized_keys` (as well as that line `…IItNlI1mXE…` in tesla.toolbox's `/opt/games/var/WebApp.tesla.toolbox/authorized_keys`);
+3. Run the newly generated `fixip.sh` once on the car (re-click "Start SSH Tunnel Only" or plug the USB drive in again); the new public key will be written in;
+4. Verify that the new key can log in (`ssh -i ~/Library/Application\ Support/TeslaRootSSH/ssh/id_tesla -p 2200 root@127.0.0.1 id`), and that the old public key can no longer log in.
+
+The old `id_rev` is the same: the new `id_rev` private key of the local machine is written into the new `fixip.sh`, and the old one becomes invalid once replaced.
+
+---
+
+## Implementation Details & Known Pitfalls
+
+**The USB drive write location is `Total Sectors - 2`, not the last sector.** The Windows version `UsbDisk.PayloadOffset()` calculates the offset as `(Device Length / 512 - 2) * 512`, and then aligns it to the real sector boundary; the macOS version `usbdisk.py` does the same. If the wrong location is written, the car cannot read it, and **no error will be thrown**. Note that the LBA displayed in the interface is taken from `IOCTL_DISK_GET_LENGTH_INFO`, not WMI's `Win32_DiskDrive.Size`—the latter can differ from the true value by several megabytes on USB drives with spoofed capacities.
+
+**`catalog.tsv` must be explicitly read as UTF-8.** On Windows, the stdout of Python subprocesses defaults to ANSI (CP936), causing Chinese characters to turn into `????`. Fix: at the beginning of `car_config.py`, when `os.name == "nt"`, call `reconfigure(encoding="utf-8")` on `sys.stdout/stderr`, set `PYTHONUTF8=1` / `PYTHONIOENCODING=utf-8` simultaneously in `Backend.RunPython`, and use `Encoding.UTF8` for reading files.
+
+**Deployment requires copying the entire directory.** Copying only `exe + dll` will cause a `FileNotFoundException` due to the missing `System.Security.Principal.Windows.dll`, resulting in a silent exit. Use `xcopy publish C:\TeslaRootSSH\ /E /I /Y /Q`.
+
+**Reverse SSH port forwarding must be explicitly allowed.** asyncssh's `SSHServer.server_requested()` determines whether to accept `ssh -R`; if not implemented, the car's `ssh -R` fails silently and `revwatch` retries infinitely. The allowance condition in this project is `listen_host ∈ {127.0.0.1, localhost, ::1}` and `listen_port ∈ {2200, 2201}`.
+
+**4K logical sector drives are handled (dual-platform).** The Windows version `UsbDisk.Write()` first queries `IOCTL_DISK_GET_DRIVE_GEOMETRY_EX` to get the true logical sector size; the macOS version `usbdisk.disk_info()` fetches `DeviceBlockSize` from `diskutil info -plist`. Both "read the whole block → modify the last 512 bytes → write the whole block", making 4Kn drives writable as well. Windows writes use `FILE_FLAG_WRITE_THROUGH`, and both platforms **close the handle, reopen it, and read back** during verification to bypass write caching. Failure messages include Win32 error code descriptions in Chinese (write protection / 4Kn parameter error / device busy / spoofed capacity) or the first mismatched byte position, instead of uniformly reporting "read-back verification failed".
+
+**macOS privilege escalation for disk writing goes through AppleScript; quotes must be double quotes.** The script string for `do shell script <script> with administrator privileges` in `main.swift` must use `Backend.osaq()` (AppleScript double-quote literal, escaping `\` and `"`), and cannot use `Backend.q()` (shell single quotes). The latter is not a string delimiter in AppleScript and will throw `syntax error: ... but found unknown token (-2741)`, displaying as "❌ Creation Failed" on the interface.
+
+**Specifying the IP explicitly is recommended when using multiple network adapters.** Auto-detection will write the private IPs of VPNs, Parallels, and various virtual network adapters into the trigger command, and the car will `curl` them one by one (with a 3-second timeout each). Use `--ips` (mac) or select the network adapter directly on page ① (Windows) to write only "the IP of the PC on the same subnet as the car", which is both fast and stable.
+
+**Runtime files are strictly forbidden from being written into the App bundle (since v1.1.13).** Logs `*.out` / `*.log`, `job.txt`, `remote/`, `fixip.sh`, `usb_diag_*.log` were previously written into `Contents/Resources/scripts/`. As soon as the App started the service, new files appeared inside the bundle, breaking the code signature seal (`codesign --verify --deep --strict` reported `a sealed resource is missing or invalid`). Once the seal is broken, macOS TCC no longer recognizes the "Full Disk Access" checkbox, so even after osascript escalates privileges to euid=0, writing to `/dev/rdiskN` still results in `Operation not permitted(1)` (reporting "Both disk-writing paths denied … Still denied as root, indicating TCC has not covered this process"). Now they are uniformly written to the app's private directory `~/Library/Application Support/TeslaRootSSH/run/` (win: `%APPDATA%\TeslaRootSSH\run\`, see `sshkey.run_dir()` / `Backend.RunDir`), leaving only read-only resources in the bundle. Verification: `codesign --verify --deep --strict /Applications/RootSSH.app` should output `valid on disk`, and remain valid after starting the service.
+
+---
+
+## FAQ
+
+**Q: Status keeps showing "Car Tunnel 2200: Disconnected"?**
+Check whether the computer and the car are on the same mutually accessible Wi-Fi; check `cat /home/tesla/revwatch.log` on the car side to see which IPs it tried; confirm that the firewall allows ports 8000 / 2222.
+
+**Q: Connection lost after changing Wi-Fi?**
+You need to recreate the USB drive — the PC IP at that time was hardcoded into the trigger command. Once landed once, you can also use "Start SSH Tunnel Only" + manual `sh /home/tesla/fixip.sh` on the car side (the new IP will be refilled into `fixip.sh` by `netinfo`).
+
+**Q: Will the files on the USB drive be wiped?**
+The 200.x `REMOVE_CMD` chain will not — it only writes to the single 512-byte sector at the very end (N-2), and "Restore USB Drive Original Sector" can revert it (backed up to `.bak` first).
+**The 300.12 LVM chain will** — it writes a 128 MiB image to the entire disk (the file system cannot be read, requiring a reformat to be used as a regular USB drive); therefore, it is a separate button with a confirmation prompt before writing. Please use a dedicated drive.
+
+**Q: Which button should a 300.12 car click? What about 200.11?**
+Check the car's "Software → Version": **2026.26.300.12 → Page ①, Area 2b "Create 300.12 LVM Trigger Drive (Full Disk Write)"** (this will wipe the USB drive; select AMD or Atom for chip, reverse SSH proxy by default, or sector mailbox if you want to bypass network verification); **2026.26.200.11 and earlier → Area 2 + Area 3 "One-click Create USB Drive and Start SSH"** (writes only the last sector, does not wipe the disk).
+The same USB drive cannot be used for both purposes: writing a 128 MiB image to the entire disk will overwrite the `REMOVE_CMD` payload at the last sector, while conversely, a 200.11 drive lacks an LBA0 that can be recognized as `LVM2_member` by `blkid`. If you are unsure of the firmware, first select the "Sector Mailbox" drive in Area 2b of 300.12 (without disturbing PC services, plug into the car for 10 seconds and plug back in to check whether `--inspect` / "LVM Drive Check" output area contains `uid=0(root)`) to confirm.
+
+**Q: On macOS, writing to the disk for 300.12 reports "Cannot read device geometry (/dev/disk4) (Process euid=0)"?**
+This is not a permission issue (euid=0 indicates successful privilege escalation), but rather that capacity wasn't read during the geometry step — the old `DiskWriter.geometry()` only relied on a single path: `open(/dev/diskN)+DKIOC ioctl`. If the drive was busy/disk number changed/open was rejected, the entire statement failed. Since v1.1.10, it tries three paths sequentially and surfaces the errno: ① `open` dual nodes (`/dev/rdiskN` and `/dev/diskN`) + `DKIOCGETBLOCKSIZE/BLOCKCOUNT`; ② **IOKit reads IOMedia's `Size`/`BlockSize` directly (without opening the device node; capacity can be obtained even if TCC rejects the open)**; ③ `diskutil info -plist` (`TotalSize`/`DeviceBlockSize`). It only errors out if all three paths fail, and provides troubleshooting text: "whether the node exists / is it a whole disk / is it a partition or synthesized APFS container / whether to refresh the USB drive".
+Additionally, the GUI re-verifies whether the `selectedDisk` node still exists before privilege escalation (`/dev/disk4` may have turned into another device after unplugging or re-enumeration); if not, it automatically refreshes the list and prompts for re-selection. Diagnostic command: `Contents/MacOS/RootSSH --write-probe /dev/diskN` (outputs euid / CDHash / two open paths errno / `geom_source`=`ioctl|iokit|diskutil` / `geom_err` / `geom_total` / `geom_bps`).
+
+**Q: The configuration read on page ② is empty?**
+When the tunnel is disconnected, it falls back to the built-in `catalog.tsv` (320 items, containing only default values without current values). Once connected, it uses `car_config.py --dump` to read the real values from the car.
+
+**Q: Will the AI page send my car data out?**
+No. The API address / Key / model are saved locally only and are not packaged into the program. What gets sent to the model are candidate key names and descriptions, while writing is always executed by the local `sdv` with read-back verification.
+
+---
+
+## Disclaimer
+
+This project is intended solely for security research and self-debugging of vehicles **owned by you or authorized to you**.
+
+- Physical prerequisite: Access to the car's USB port
+- Applicable prerequisite: 200.x and earlier firmware support the udev `REMOVE_CMD` trigger chain (and `libblkid` exports `E:xxx` as environment variables); 2026.26.300.12 uses the LVM PV metadata trigger chain (`lvm_usb.py` / Area 2b button); both chains require empirical testing
+- Modifying car configurations carries risks, which may lead to functional anomalies or OTA failures. **Please note down the original values, confirm after modification, and then leave**; the program will automatically back up before writing
+- Please clean up after research concludes: `/home/tesla/fixip.sh`, `revwatch.sh`, `.ssh/sshd_tesla.conf`, and boot startup on the car; click "Stop Background Service" or run `./run.sh stop` on the computer
+
+All consequences arising from the use of this project are borne entirely by the user.

@@ -11,7 +11,8 @@ namespace TeslaRootSSH;
 public static class Fixip
 {
     public static string TemplatePath => Path.Combine(Backend.ScriptsDir, "fixip.template.sh");
-    public static string OutputPath => Path.Combine(Backend.ScriptsDir, "fixip.sh");
+    // output to runtime dir (agent_server.py reads there too, see sshkey.run_dir)
+    public static string OutputPath => Path.Combine(Backend.RunDir, "fixip.sh");
 
     public static bool Ensure(string ips, string mac, out string err)
     {

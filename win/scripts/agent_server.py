@@ -4,10 +4,15 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import sshkey
+
 ROOT = Path(__file__).resolve().parent
-LOG = ROOT / 'agent_srv.log'
-JOB = ROOT / 'job.txt'
-RESD = ROOT / 'remote'
+# Runtime mutable files must be written to the app's private directory, never into the App bundle (writing to the bundle breaks the code signature seal,
+# After this TCC no longer recognizes "Full Disk Access" authorization → privilege escalation writing to disk still EPERM). See sshkey.run_dir()
+RUNDIR = Path(sshkey.run_dir())
+LOG = RUNDIR / 'agent_srv.log'
+JOB = RUNDIR / 'job.txt'
+RESD = RUNDIR / 'remote'
 RESD.mkdir(parents=True, exist_ok=True)
 if not JOB.exists():
     JOB.write_text('', encoding='utf-8')
@@ -42,7 +47,7 @@ class H(BaseHTTPRequestHandler):
                 self._send(200, b)
                 log(f'  -> /a.sh {len(b)}B to {ip}')
             elif path.startswith('/fixip.sh'):
-                fp = ROOT / 'fixip.sh'
+                fp = RUNDIR / 'fixip.sh'
                 if not fp.exists():
                     msg = (f'fixip.sh does not exist: {fp}. First click "Make USB drive and start SSH in one click" / "Start SSH channel only" in the UI'
                            f'(this generates fixip.sh with the selected NIC IP), or run make_fixip.py manually')

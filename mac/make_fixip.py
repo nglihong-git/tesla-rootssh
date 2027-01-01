@@ -33,7 +33,7 @@ def main():
     out = (tpl.replace('__PC_IPS__', ' '.join(ips)).replace('__PC_MAC__', mac)
               .replace('__AUTHORIZED_KEY__', sshkey.pubkey('id_tesla'))
               .replace('__ID_REV_PRIV__', sshkey.privkey('id_rev')))
-    dst = os.path.join(HERE, 'fixip.sh')
+    dst = os.path.join(sshkey.run_dir(), 'fixip.sh')
     open(dst, 'w', encoding='utf-8').write(out)
     os.chmod(dst, 0o755)
     print('[+] generated fixip.sh')

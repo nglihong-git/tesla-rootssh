@@ -256,6 +256,20 @@ def _entry_conflict(a, b):
     return (a.get("new") or "").lower() != (b.get("new") or "").lower()
 
 
+def _target_bytes(p):
+    """Target byte set: current new plus legacy_new old-version targets.
+    Summon limit rose 1000m to 10000m in v1.1.11; legacy bytes still count
+    as applied, re-enable upgrades in place."""
+    out = [(p.get("new") or "").lower()]
+    out += [(x or "").lower() for x in (p.get("legacy_new") or [])]
+    return [x for x in out if x]
+
+
+def _is_new_bytes(p, cur):
+    """Whether read bytes already match this entry target, legacy included."""
+    return (cur or "").lower() in _target_bytes(p)
+
+
 def _site_other_entries(gid, p, profile=None):
     """Effective entries in other library patch groups at the same site as p (including targets after layout entry rewriting)."""
     lay = _layout()
@@ -287,11 +301,13 @@ def _conflicting_other_entry(gid, p, profile=None):
 
 def _old_is_patched(gid, p, old, profile=None):
     """Whether the bytes read are already the target patch bytes of this entry or another same-site entry."""
-    if _bytes_match_target(old, p.get("new")):
-        return True
-    for _oid, q in _site_other_entries(gid, p, profile):
-        if _bytes_match_target(old, q.get("new")):
+    for t in _target_bytes(p):
+        if _bytes_match_target(old, t):
             return True
+    for _oid, q in _site_other_entries(gid, p, profile):
+        for t in _target_bytes(q):
+            if _bytes_match_target(old, t):
+                return True
     return False
 
 
@@ -300,16 +316,17 @@ def _hit_poisoned(p, hit, profile=None, gid=None):
     old = (hit.get("old") or "").lower()
     if not old:
         return True
-    target = hit.get("new")
-    if not target:
-        e, _why = _entry_for_build(p, profile)
-        target = ((e or p).get("new") or "")
-    if _bytes_match_target(old, target):
+    e, _why = _entry_for_build(p, profile)
+    targets = _target_bytes(e or p)
+    if hit.get("new") and hit.get("new").lower() not in targets:
+        targets.append(hit["new"].lower())
+    if any(_bytes_match_target(old, t) for t in targets):
         return True
     # Other groups' targets at the same symbol/address (including conflicting targets with different length/bytes) also count as poisoning
     for _oid, q in _site_other_entries(gid, p, profile):
-        if _bytes_match_target(old, q.get("new")):
-            return True
+        for t in _target_bytes(q):
+            if _bytes_match_target(old, t):
+                return True
     return False
 
 

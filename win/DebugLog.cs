@@ -64,7 +64,7 @@ internal static class DebugLog
         btnRef.Click += (s, e) => Refresh2();
         btnOpen.Click += (s, e) =>
         {
-            try { System.Diagnostics.Process.Start("explorer.exe", "\"" + Backend.ScriptsDir + "\""); }
+            try { System.Diagnostics.Process.Start("explorer.exe", "\"" + Backend.RunDir + "\""); }
             catch (Exception ex) { MessageBox.Show("Failed to open: " + ex.Message); }
         };
 
@@ -90,14 +90,14 @@ internal static class DebugLog
     {
         var sb = new StringBuilder();
         sb.AppendLine("========== Reverse SSH server log rev_ssh.log (car reverse-connect / auth / tunnel setup) ==========");
-        sb.Append(Tail(Path.Combine(Backend.ScriptsDir, "rev_ssh.log"), 300));
+        sb.Append(Tail(Path.Combine(Backend.RunDir, "rev_ssh.log"), 300));
         sb.AppendLine();
         sb.AppendLine("========== HTTP server log agent_srv.log (whether the car fetched fixip.sh) ==========");
-        sb.Append(Tail(Path.Combine(Backend.ScriptsDir, "agent_srv.log"), 300));
+        sb.Append(Tail(Path.Combine(Backend.RunDir, "agent_srv.log"), 300));
         sb.AppendLine();
         sb.AppendLine("========== Backend process output rev.out / agent.out (crashes / tracebacks) ==========");
-        sb.Append("--- rev.out ---\r\n"); sb.Append(Tail(Path.Combine(Backend.ScriptsDir, "rev.out"), 120));
-        sb.Append("--- agent.out ---\r\n"); sb.Append(Tail(Path.Combine(Backend.ScriptsDir, "agent.out"), 120));
+        sb.Append("--- rev.out ---\r\n"); sb.Append(Tail(Path.Combine(Backend.RunDir, "rev.out"), 120));
+        sb.Append("--- agent.out ---\r\n"); sb.Append(Tail(Path.Combine(Backend.RunDir, "agent.out"), 120));
         return sb.ToString();
     }
 

@@ -14,6 +14,20 @@ public static class Backend
     public static string ScriptsDir => Path.Combine(BaseDir, "scripts");
     public static string RuntimeDir => Path.Combine(ScriptsDir, "runtime");
 
+    // Writable runtime dir: fixip.sh / *.log / *.out / job.txt / remote all go here,
+    // not scripts/ (same convention as mac sshkey.run_dir(): %APPDATA%\TeslaRootSSH\run).
+    public static string RunDir
+    {
+        get
+        {
+            var d = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                "TeslaRootSSH", "run");
+            Directory.CreateDirectory(d);
+            return d;
+        }
+    }
+
     // Python executable (prefer the embedded runtime, else the system one)
     public static string PythonExe
     {
@@ -68,6 +82,7 @@ public static class Backend
         {
             psi.EnvironmentVariables["PYTHONUTF8"] = "1";
             psi.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8";
+            psi.EnvironmentVariables["PYTHONDONTWRITEBYTECODE"] = "1";   // no __pycache__ in scripts/
             using var p = Process.Start(psi)!;
             var oTask = p.StandardOutput.ReadToEndAsync();
             var eTask = p.StandardError.ReadToEndAsync();

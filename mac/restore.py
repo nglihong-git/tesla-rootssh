@@ -107,7 +107,7 @@ def _post_restart_cmd(has_mcu, has_live, webcam_full):
         # CAM_DV reuses mcu_mod.apply_live's retry + lv read-back logic (the Debug service may have just started)
         parts.append("i=0; c=0; while [ $i -lt 10 ]; do "
                      "/usr/local/bin/sdv %s true >/dev/null 2>&1; sleep 1; "
-                     "v=$(/usr/local/bin/lv %s 2>/dev/null); "
+                     "v=$(/usr/local/bin/ldvs 2>/dev/null | awk -F, -v k=%s '$1==k{print $2; exit}'); "
                      "case \"$v\" in *true*) c=1; break;; esac; i=$((i+1)); done; "
                      "echo \"CAM=$c\"" % (mcu_mod.CAM_DV, mcu_mod.CAM_DV))
         wants.append(("CAM=1", "CAM_DV read-back"))

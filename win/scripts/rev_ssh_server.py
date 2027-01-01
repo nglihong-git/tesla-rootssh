@@ -10,13 +10,13 @@ if BASE not in sys.path:
     sys.path.insert(0, BASE)
 import sshkey  # locally generated host_rev_key / id_rev.pub (not in the repo)
 
-LOG = os.path.join(BASE, "rev_ssh.log")
+LOG = os.path.join(sshkey.run_dir(), "rev_ssh.log")  # not in App bundle (breaks signature seal, see sshkey.run_dir)
 sshkey.ensure()
 HOST_KEY = sshkey.path("host_rev_key")
 AUTH_PUB_FILE = sshkey.path("id_rev.pub")
 ALLOWED_PORTS = {2200, 2201}
 with open(AUTH_PUB_FILE, "r", encoding="ascii") as _f:
-    AUTHORIZED_PUB = asyncssh.import_public_key(_f.read()).export_public_key()
+    AUTHORIZED_PUB = asyncssh.import_public_key(_f.read()).public_data
 
 logging.basicConfig(
     filename=LOG,
@@ -40,7 +40,7 @@ class RevSSHServer(asyncssh.SSHServer):
 
     def validate_public_key(self, username, key):
         try:
-            key_ok = key.export_public_key() == AUTHORIZED_PUB
+            key_ok = key.public_data == AUTHORIZED_PUB
             fp = key.get_fingerprint() if hasattr(key, "get_fingerprint") else "?"
         except Exception:
             key_ok = False

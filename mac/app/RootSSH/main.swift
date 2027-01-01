@@ -7,8 +7,16 @@ enum Paths {
     static var scriptsDir: String { Bundle.main.resourcePath.map { $0 + "/scripts" } ?? "" }
     static let python = "/usr/bin/python3"
     static var vendor: String { scriptsDir + "/_vendor" }
-    /// Locally generated id_tesla (not in the repo / release artifacts, see sshkey.py)
-    static var sshKey: String {
+    /// Runtime writable directory: logs (*.out / *.log), job.txt / remote / fixip.sh are all here.
+    /// Cannot write inside the App bundle: any extra files in the bundle will break the code signing seal (codesign reports
+    /// "a sealed resource is missing or invalid"), and macOS TCC will immediately revoke "Full Disk Access" authorization,
+    /// causing writing to /dev/rdiskN to still return EPERM (Operation not permitted) even after privilege escalation. Same directory as sshkey.run_dir().
+    static var runDir: String {
+        let d = NSHomeDirectory() + "/Library/Application Support/TeslaRootSSH/run"
+        try? FileManager.default.createDirectory(atPath: d, withIntermediateDirectories: true)
+        return d
+    }
+    /// Locally generated id_tesla (not in repository / release, see sshkey.py)    static var sshKey: String {
         NSHomeDirectory() + "/Library/Application Support/TeslaRootSSH/ssh/id_tesla"
     }
 }
@@ -244,7 +252,8 @@ final class Backend: ObservableObject {
     func pyScript(_ name: String, _ args: [String] = []) async -> (Int32, String) {
         let a = args.map(Backend.q).joined(separator: " ")
         let cmd = "cd \(Backend.q(Paths.scriptsDir)) && \(Paths.python) \(Backend.q(name)) \(a)"
-        return await Backend.runAsync(cmd, env: ["PYTHONPATH": Paths.vendor])
+        // PYTHONDONTWRITEBYTECODE: Don't let Python write __pycache__ into the App package (it will break the signature seal)
+        return await Backend.runAsync(cmd, env: ["PYTHONPATH": Paths.vendor, "PYTHONDONTWRITEBYTECODE": "1"])
     }
 
     // MARK: Services
@@ -252,11 +261,13 @@ final class Backend: ObservableObject {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: Paths.python)
         p.arguments = [Paths.scriptsDir + "/" + script]
-        p.currentDirectoryURL = URL(fileURLWithPath: Paths.scriptsDir)
+        // Working directory / output logs are both placed in runDir (not written into the App bundle, see Paths.runDir)
+        p.currentDirectoryURL = URL(fileURLWithPath: Paths.runDir)
         var env = ProcessInfo.processInfo.environment
         env["PYTHONPATH"] = Paths.vendor
+        env["PYTHONDONTWRITEBYTECODE"] = "1"   // Do not write __pycache__ into App bundle (will break the signature seal)
         p.environment = env
-        let logPath = Paths.scriptsDir + "/" + script + ".out"
+        let logPath = Paths.runDir + "/" + script + ".out"
         FileManager.default.createFile(atPath: logPath, contents: nil)
         if let fh = FileHandle(forWritingAtPath: logPath) {
             p.standardOutput = fh; p.standardError = fh
@@ -428,14 +439,18 @@ extension Backend {
     }
 
     func inspectLVM() async {
-        guard !selectedDisk.isEmpty else { lvmMsg = "⚠️ Select a USB drive first"; return }
-        let (_, o) = await pyScript("lvm_usb.py", ["--inspect", selectedDisk])
-        lvmMsg = "LVM drive check:\n" + Backend.lvmFriendly(o)
-    }
+        guard !selectedDisk.isEmpty else { lvmMsg = "⚠️ Please select a USB drive first"; return }
+        // /dev/rdiskN is root:operator 640, regular users calling open() will definitely get EACCES.
+        // Consistent with "Sector Check" on the same page: use AppleScript for privilege escalation (TCC belongs to the App itself).
+        let inner = "cd \(Backend.q(Paths.scriptsDir)) && PYTHONPATH=\(Backend.q(Paths.vendor)) \(Paths.python) \(Backend.q("lvm_usb.py")) --inspect \(Backend.q(selectedDisk))"
+        let osa = "do shell script \(Backend.osaq(inner)) with administrator privileges"
+        let (_, o) = Backend.run("osascript -e \(Backend.q(osa))")
+        if o.contains("-128") { lvmMsg = "Check cancelled."; return }
+        lvmMsg = "LVM disk check:\n" + Backend.lvmFriendly(o)    }
 
     // MARK: Root SSH
     func openRootSSH() {
-        let inner = "ssh -i \(Paths.sshKey) -p 2200 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@127.0.0.1"
+        let inner = "ssh -i \(Backend.q(Paths.sshKey)) -p 2200 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@127.0.0.1"
         let esc = inner.replacingOccurrences(of: "\"", with: "\\\"")
         let osa = "tell application \"Terminal\" to do script \"\(esc)\"\ntell application \"Terminal\" to activate"
         _ = Backend.run("osascript -e \(Backend.q(osa))")
@@ -443,9 +458,8 @@ extension Backend {
 
     // MARK: Logs
     func refreshLogs() {
-        let (_, o) = Backend.run("cd \(Backend.q(Paths.scriptsDir)) && tail -n 40 rev_ssh_server.py.out agent_server.py.out rev_ssh.log agent_srv.log 2>/dev/null")
-        logs = o.isEmpty ? "(no logs yet)" : o
-    }
+        let (_, o) = Backend.run("cd \(Backend.q(Paths.runDir)) && tail -n 40 rev_ssh_server.py.out agent_server.py.out rev_ssh.log agent_srv.log 2>/dev/null")
+        logs = o.isEmpty ? "(No logs available)" : o    }
 
     // MARK: Car config switches
     func loadConfig() async {
@@ -897,13 +911,12 @@ enum Page: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .home:   return "USB drive / SSH tunnel"
-        case .config: return "Car config switches"
-        case .cmd:    return "Custom command"
-        case .files:  return "File manager"
-        case .ai:     return "AI assist"
-        case .mcu:    return "Car patches"
-        }
+        case .home:      return "USB / SSH Tunnel"
+        case .config:    return "Car Head Unit Config Switches"
+        case .cmd:       return "Custom Commands"
+        case .files:     return "File Manager"
+        case .ai:        return "AI Assistant"
+        case .mcu:       return "Car Patch"        }
     }
     var num: String {
         switch self {
@@ -913,12 +926,12 @@ enum Page: String, CaseIterable, Identifiable {
     }
     var icon: String {
         switch self {
-        case .home:   return "externaldrive.connected.to.line.below"
-        case .config: return "switch.2"
-        case .cmd:    return "terminal"
-        case .files:  return "folder"
-        case .ai:     return "sparkles"
-        case .mcu:    return "video.badge.checkmark"
+        case .home:      return "externaldrive.connected.to.line.below"
+        case .config:    return "switch.2"
+        case .cmd:       return "terminal"
+        case .files:     return "folder"
+        case .ai:        return "sparkles"
+        case .mcu:       return "video.badge.checkmark"
         }
     }
 }
@@ -1526,9 +1539,9 @@ struct AIView: View {
         candidates = items.filter { it in
             let hay = (it.key + " " + it.desc + " " + it.module).lowercased()
             if words.contains(where: { w in !w.isEmpty && hay.contains(w) }) { return true }
-            if (q.contains("摄像头") || q.lowercased().contains("camera")) && it.key.lowercased().contains("camera") { return true }
-            if (q.contains("语音") || q.lowercased().contains("voice")) && it.desc.contains("语音") { return true }
-            if (q.contains("召唤") || q.lowercased().contains("summon")) && it.desc.contains("召唤") { return true }
+            if (q.contains("camera") || q.lowercased().contains("camera")) && it.key.lowercased().contains("camera") { return true }
+            if (q.contains("voice") || q.lowercased().contains("voice")) && it.desc.contains("voice") { return true }
+            if (q.contains("summon") || q.lowercased().contains("summon")) && it.desc.contains("summon") { return true }
             if q.lowercased().contains("language") && it.key.lowercased().contains("language") { return true }
             return false
         }
