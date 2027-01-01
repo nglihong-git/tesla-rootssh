@@ -269,6 +269,9 @@ final class Backend: ObservableObject {
         env["PYTHONDONTWRITEBYTECODE"] = "1"   // Do not write __pycache__ into App bundle (will break the signature seal)
         p.environment = env
         let logPath = Paths.runDir + "/" + script + ".out"
+        // Truncate the previous run's output: FileHandle(forWritingAtPath:) does not truncate,
+        // so without this the log pane keeps showing the old run's output after a restart.
+        try? FileManager.default.removeItem(atPath: logPath)
         FileManager.default.createFile(atPath: logPath, contents: nil)
         if let fh = FileHandle(forWritingAtPath: logPath) {
             p.standardOutput = fh; p.standardError = fh
@@ -304,6 +307,9 @@ final class Backend: ObservableObject {
         sshUp = (Int(o2.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0) > 0
         let (rc3, _) = Backend.run("nc -z -G 1 127.0.0.1 2200 2>/dev/null")
         tunnelUp = (rc3 == 0)
+        // "Check status" must refresh the log pane too: it previously only updated the
+        // port booleans above, so the button appeared to do nothing to the logs.
+        refreshLogs()
     }
 }
 
@@ -458,9 +464,41 @@ extension Backend {
     }
 
     // MARK: Logs
+    /// Read the log files directly, per file, like the Windows DebugLog does.
+    /// The old version piped everything through one shell `tail ... 2>/dev/null` and ignored the
+    /// exit code, so any failure in that chain (cd, quoting, a missing file) silently produced
+    /// empty output and the pane sat on "(No logs available)" even though the files had content.
+    /// Direct reads surface problems instead of hiding them: each file gets a header plus an
+    /// explicit "(no such file yet)" / "(file is empty)" marker when there is nothing to show.
     func refreshLogs() {
-        let (_, o) = Backend.run("cd \(Backend.q(Paths.runDir)) && tail -n 40 rev_ssh_server.py.out agent_server.py.out rev_ssh.log agent_srv.log 2>/dev/null")
-        logs = o.isEmpty ? "(No logs available)" : o    }
+        let names = ["rev_ssh.log", "agent_srv.log", "rev_ssh_server.py.out", "agent_server.py.out"]
+        var out = ""
+        for name in names {
+            out += "========== \(name) ==========\n"
+            out += Backend.tailText(Paths.runDir + "/" + name, lines: 60)
+            out += "\n"
+        }
+        logs = out
+    }
+
+    /// Last `lines` lines of a file, reading at most the final 64 KB so a huge log stays cheap.
+    nonisolated static func tailText(_ path: String, lines: Int) -> String {
+        guard FileManager.default.fileExists(atPath: path) else { return "(no such file yet)\n" }
+        guard let fh = FileHandle(forReadingAtPath: path) else { return "(could not open file)\n" }
+        defer { try? fh.close() }
+        let size = (try? fh.seekToEnd()) ?? 0
+        if size == 0 { return "(file is empty)\n" }
+        let chunk: UInt64 = 65536
+        let start = size > chunk ? size - chunk : 0
+        try? fh.seek(toOffset: start)
+        let data = fh.readDataToEndOfFile()
+        var text = String(data: data, encoding: .utf8) ?? ""
+        if start > 0, let nl = text.firstIndex(of: "\n") {
+            text = String(text[text.index(after: nl)...])   // drop the partial first line
+        }
+        let all = text.split(separator: "\n", omittingEmptySubsequences: false)
+        return all.suffix(lines).joined(separator: "\n") + "\n"
+    }
 
     // MARK: Car config switches
     func loadConfig() async {
