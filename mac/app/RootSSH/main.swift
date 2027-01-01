@@ -16,7 +16,8 @@ enum Paths {
         try? FileManager.default.createDirectory(atPath: d, withIntermediateDirectories: true)
         return d
     }
-    /// Locally generated id_tesla (not in repository / release, see sshkey.py)    static var sshKey: String {
+    /// Locally generated id_tesla (not in repository / release, see sshkey.py)
+    static var sshKey: String {
         NSHomeDirectory() + "/Library/Application Support/TeslaRootSSH/ssh/id_tesla"
     }
 }
@@ -217,7 +218,7 @@ final class Backend: ObservableObject {
         let mode = (j["agent_mode"] as? String) ?? ""
         var out = "Device \((j["model"] as? String) ?? "?")  \(j["size_gb"] ?? "?") GB"
         if j["is_lvm_boot"] as? Bool == true {
-            let cn = chip == "atom" ? Atom (Intel MCU2 · ice)" : (chip == "amd" ? AMD (Ryzen · infoz)" : chip)
+            let cn = chip == "atom" ? "Atom (Intel MCU2 · ice)" : (chip == "amd" ? "AMD (Ryzen · infoz)" : chip)
             out += "\n✅ 300.12 LVM trigger drive, chip \(cn.isEmpty ? "?" : cn)"
         } else {
             out += "\n❌ Not a 300.12 LVM trigger drive (blob sha256 matches no chip)"
