@@ -30,7 +30,7 @@ cp agent_server.py rev_ssh_server.py fixip.template.sh a.sh \
    usbdisk.py netinfo.py make_fixip.py make_usb.py car_config.py catalog.tsv \
    mcu_mod.py qtcarserver.py car_patch.py tesla_groups.py \
    sr_enhance.py lane_smooth_data.py eap_mod.py restore.py trs_state.py usb_mode_switch.py \
-   lvm_usb.py sshkey.py "$SCRIPTS/"
+   lvm_usb.py sshkey.py atom30012_eap_rollback.sh "$SCRIPTS/"
 cp -R lvm "$SCRIPTS/"
 
 echo "[3/5] Installing runtime dependencies into _vendor ..."

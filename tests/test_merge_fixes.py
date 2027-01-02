@@ -925,6 +925,7 @@ class TestRestartGuardPreconditions(unittest.TestCase):
         import eap_mod
         with mock.patch.object(eap_mod, "tunnel_up", return_value=True), \
                 mock.patch.object(eap_mod, "_amd30012_prepare", return_value=(False, "OTHER")), \
+                mock.patch.object(eap_mod, "_atom30012_prepare", return_value=(False, "OTHER")), \
                 mock.patch.object(car_patch, "status", return_value={"ok": True, "groups": {
                     "summon": {"state": "off", "mounted": False}}}), \
                 mock.patch.object(eap_mod, "ssh_ok") as remote:

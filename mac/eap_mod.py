@@ -19,6 +19,7 @@ import sys
 import json
 import argparse
 import base64
+import hashlib
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -47,6 +48,40 @@ AMD30012_ORIG_SHA = "0f23fb29509982e93ddf5154e62deef08fbb36fe612ca1d5972e29c869e
 AMD30012_PATCHED_SHA = "677d92e1b98523e7076478f5a71621f867171877a432b98a476e2fa6ad6d1fa1"
 AMD30012_RESTART_OFF = 4704928  # 0x47caa0; symbol CarConfigChangeProcessRestarter::restartProcess at VMA 0x47daa0
 
+# Atom 2026.26.300.12 (Intel MCU2 / ice) is a different build; the AMD hashes/offsets do not apply.
+# libQtCarUtils.so.1.0.0 exports the same
+# CarConfigChangeProcessRestarter::restartProcess()
+# symbol; VMA 0x4766e0 converts via PT_LOAD to file offset 0x4756e0, first byte 0x41.
+# Changing that byte offline to 0xc3 (ret) gives PATCHED_SHA; this is an experimental adaptation and needs real-car verification.
+ATOM30012_LIB = "/usr/tesla/UI/lib/libQtCarUtils.so.1.0.0"
+ATOM30012_COPY = "/home/tesla/car-menu/libUtils.eap.atom.patch"
+ATOM30012_ORIG_SHA = "fe6a68a54d32f34df0f45f0af29397608e2807186944641c5ad16bcc3e9b92c4"
+ATOM30012_PATCHED_SHA = "9fbb9a41f7d4e5648f777269869ee59ac8d2a5ef143677d34e22e192673e1319"
+ATOM30012_RESTART_OFF = 4675296  # 0x4756e0; symbol VMA 0x4766e0
+
+# Exact-match guard patch for 300.12's "config change -> restart QtCar".
+# Each guard uses a separate copy and a separate xpin state file, and never deletes section B's shared copy.
+DIRECT_GUARDS = {
+    "amd30012": {
+        "marker": "AMD30012",
+        "lib": AMD30012_LIB,
+        "copy": AMD30012_COPY,
+        "orig": AMD30012_ORIG_SHA,
+        "patched": AMD30012_PATCHED_SHA,
+        "off": AMD30012_RESTART_OFF,
+        "xpin": EAP_DIR + "/.amd30012.xpin",
+    },
+    "atom30012": {
+        "marker": "ATOM30012",
+        "lib": ATOM30012_LIB,
+        "copy": ATOM30012_COPY,
+        "orig": ATOM30012_ORIG_SHA,
+        "patched": ATOM30012_PATCHED_SHA,
+        "off": ATOM30012_RESTART_OFF,
+        "xpin": EAP_DIR + "/.atom30012.xpin",
+    },
+}
+
 # EAP toggles that must be maintained (true/false decided by value)
 EAP_FEATURES = [
     ("FEATURE_dasLaneSupportSystemEnabled", "true"),
@@ -57,9 +92,9 @@ EAP_FEATURES = [
     ("FEATURE_actuallySmartSummonEnabled", "true"),
     ("FEATURE_teslaAutoparkDisabled", "false"),
 ]
-# Only needed on AMD 300.12: on 200.11 the car entitlement is Basic (ldvs reads VAPI_autopilotBase,Basic),
+# On 300.12 (AMD and Atom) the entitlement is Basic (ldvs reads VAPI_autopilotBase,Basic),
 # writing Enhanced gets reverted by the gateway and triggers CarConfigChangeProcessRestarter -- exactly the
-# restart loop PR40 fixed; and apply's read-back check would always fail on 200.11 and roll back all of EAP. Only included on the 300.12 path.
+# restart loop; on 200.11 the apply read-back check would also always fail and roll back the whole EAP. Only include it on the 300.12 path.
 EAP_FEATURES_AMD30012 = [
     ("VAPI_autopilotBase", "Enhanced"),
 ]
@@ -93,8 +128,14 @@ record_orig() {
   # Write to a temp file first; only persist when content was actually read (an empty ldvs read must not leave a 0-byte original.properties,
   # otherwise revert cannot restore the original values, and the 5-second keepalive would keep writing pointlessly)
   _tmp="$ORIG.tmp"
-  "$LDVS" 2>/dev/null | grep -E '^(VAPI_autopilot|FEATURE_[A-Za-z0-9_]+|GUI_actuallySmartSummonAvailable|GUI_useAutopark2),' \
-      | while IFS=, read -r k v; do echo "$k=$v"; done > "$_tmp" 2>/dev/null
+  # Only record the keys EAP actually writes/keeps (features + VAPI_autopilot + the guard's Base);
+  # do not persist all FEATURE_*, to avoid writing unrelated config on restore or getting stuck on read-only/unwritable keys.
+  "$LDVS" 2>/dev/null | grep -E '^(%ORIG_KEYS%),' \
+      | while IFS=, read -r k v; do
+          [ -n "$k" ] || continue
+          [ "$v" = "@invalid" ] && continue
+          echo "$k=$v"
+        done > "$_tmp" 2>/dev/null
   if [ -s "$_tmp" ]; then mv "$_tmp" "$ORIG"; log "recorded original -> $ORIG ($(wc -l < "$ORIG") lines)"
   else rm -f "$_tmp" "$ORIG"; fi
 }
@@ -129,9 +170,9 @@ vapi_guard() {  # $1 = currently read VAPI_autopilot value
   esac
   [ -f "$VAPI_GAVEUP" ] && return 0
   [ "$now" -lt "$next" ] && return 0    # inside the backoff window: do not write yet, avoid triggering another restart
-  # Already written once and still reverted: no more automatic rewrites. On unknown firmware, repeated writes repeatedly trigger
-  # CarConfigChangeProcessRestarter; a human must check firmware adaptation before re-applying.
-  if [ "$n" -ge 1 ]; then
+  # Still reverted after the retry limit: stop rewriting automatically, to avoid a QtCar restart loop;
+  # a human must check the firmware adaptation before applying again.
+  if [ "$n" -ge %VAPI_MAX% ]; then
     : > "$VAPI_GAVEUP"
     log "VAPI_autopilot still reverted to $v after first write: stopping, no automatic rewrite to avoid a QtCar restart loop"
     return 0
@@ -146,6 +187,7 @@ vapi_guard() {  # $1 = currently read VAPI_autopilot value
 }
 
 once() {
+%GUARD_CHECK%
   record_orig
   # 1) VAPI_autopilot: leave Enhanced / SelfDriving alone, write Enhanced(2) for anything else (with backoff)
   v=$("$LDVS" 2>/dev/null | grep -E '^VAPI_autopilot,' | head -1 | cut -d, -f2)
@@ -205,84 +247,168 @@ def _b64(s):
     return base64.b64encode(s.encode("utf-8")).decode("ascii")
 
 
-def _amd30012_prepare():
-    """Patch and mount only the exact AMD 300.12 library; verify every stage."""
-    xpin_state = EAP_DIR + "/.amd30012.xpin"
+def _direct_guard_prepare(gid):
+    """Patch and mount a known 300.12 library guard; verify every stage."""
+    g = DIRECT_GUARDS[gid]
     cmd = (
-        "H=$(sha256sum %s 2>/dev/null | awk '{print $1}'); "
-        "if [ \"$H\" = '%s' ]; then "
-        "mkdir -p /home/tesla/car-menu %s || exit 10; "
-        "if [ \"$(sha256sum %s 2>/dev/null | awk '{print $1}')\" != '%s' ]; then "
-        "cp -f %s %s || exit 11; "
-        "printf '\\303' | dd of=%s bs=1 seek=%d conv=notrunc 2>/dev/null || exit 12; "
+        "H=$(sha256sum %(lib)s 2>/dev/null | awk '{print $1}'); "
+        "if [ \"$H\" = '%(orig)s' ]; then "
+        "mkdir -p /home/tesla/car-menu %(eap_dir)s || exit 10; "
+        "if [ \"$(sha256sum %(copy)s 2>/dev/null | awk '{print $1}')\" != '%(patched)s' ]; then "
+        "cp -f %(lib)s %(copy)s || exit 11; "
+        "printf '\\303' | dd of=%(copy)s bs=1 seek=%(off)d conv=notrunc 2>/dev/null || exit 12; "
         "fi; "
-        "elif [ \"$H\" != '%s' ]; then echo OTHER; exit 0; fi; "
-        "C=$(sha256sum %s 2>/dev/null | awk '{print $1}'); "
-        "[ \"$C\" = '%s' ] || { echo PATCH_COPY_BAD; exit 13; }; "
-        "chmod 755 %s || exit 14; "
-        "if [ ! -f %s ]; then X=$(cat /sys/kernel/security/xpin/enforce 2>/dev/null); "
-        "case \"$X\" in 0|1) echo \"$X\" > %s;; esac; fi; "
-        "echo 0 > /sys/kernel/security/xpin/enforce 2>/dev/null || exit 15; "
-        "if ! awk -v t='%s' '$2==t{found=1} END{exit !found}' /proc/mounts; then "
-        "mount --bind %s %s || exit 16; "
-        "mount -o remount,bind,exec,nosuid,nodev %s 2>/dev/null || exit 17; fi; "
-        "M=$(awk -v t='%s' '$2==t{print $1}' /proc/mounts); "
-        "[ \"$M\" = '%s' ] || { echo MOUNT_VERIFY_FAILED; exit 18; }; "
-        "T=$(sha256sum %s 2>/dev/null | awk '{print $1}'); "
-        "[ \"$T\" = '%s' ] || { echo TARGET_HASH_BAD; exit 19; }; echo AMD30012"
-    ) % (AMD30012_LIB, AMD30012_ORIG_SHA, EAP_DIR, AMD30012_COPY, AMD30012_PATCHED_SHA,
-         AMD30012_LIB, AMD30012_COPY, AMD30012_COPY, AMD30012_RESTART_OFF,
-         AMD30012_PATCHED_SHA, AMD30012_COPY, AMD30012_PATCHED_SHA, AMD30012_COPY,
-         xpin_state, xpin_state, AMD30012_LIB, AMD30012_COPY, AMD30012_LIB, AMD30012_LIB,
-         AMD30012_LIB, AMD30012_COPY, AMD30012_LIB, AMD30012_PATCHED_SHA)
+        "elif [ \"$H\" != '%(patched)s' ]; then echo OTHER; exit 0; fi; "
+        "C=$(sha256sum %(copy)s 2>/dev/null | awk '{print $1}'); "
+        "[ \"$C\" = '%(patched)s' ] || { echo PATCH_COPY_BAD; exit 13; }; "
+        "chmod 755 %(copy)s || exit 14; "
+        # Atom 300.12 measured to have no xpin module (/sys/kernel/security/xpin does not exist);
+        # consistent with mcu_mod.xpin_off: only save state and turn it off when the module exists, otherwise skip.
+        "if [ -e /sys/kernel/security/xpin/enforce ]; then "
+        "if [ ! -f %(xpin)s ]; then X=$(cat /sys/kernel/security/xpin/enforce 2>/dev/null); "
+        "case \"$X\" in 0|1) echo \"$X\" > %(xpin)s;; esac; fi; "
+        "echo 0 > /sys/kernel/security/xpin/enforce 2>/dev/null || exit 15; fi; "
+        "if ! awk -v t='%(lib)s' '$2==t{found=1} END{exit !found}' /proc/mounts; then "
+        "mount --bind %(copy)s %(lib)s || exit 16; "
+        "mount -o remount,bind,exec,nosuid,nodev %(lib)s 2>/dev/null || exit 17; fi; "
+        # The source column of /proc/mounts is the underlying block device (e.g. /dev/mapper/...), not the bind source path;
+        # verification can only use "target really is a mountpoint + target SHA-256 == patched hash".
+        "awk -v t='%(lib)s' '$2==t{found=1} END{exit !found}' /proc/mounts "
+        "|| { echo MOUNT_VERIFY_FAILED; exit 18; }; "
+        "T=$(sha256sum %(lib)s 2>/dev/null | awk '{print $1}'); "
+        "[ \"$T\" = '%(patched)s' ] || { echo TARGET_HASH_BAD; exit 19; }; echo %(marker)s"
+    ) % dict(g, eap_dir=EAP_DIR)
     ok, out, err = ssh_ok(cmd, timeout=60)
-    return ok and (out or '').strip().endswith("AMD30012"), (out or err).strip()
+    return ok and (out or '').strip().endswith(g["marker"]), (out or err).strip()
 
 
-def _amd30012_abort_prepare():
+def _direct_guard_abort_prepare(gid):
     """Undo a partial prepare: unmount only our copy and restore saved xpin state."""
-    xpin_state = EAP_DIR + "/.amd30012.xpin"
+    g = DIRECT_GUARDS[gid]
     cmd = (
-        "SRC=$(awk -v t='%s' '$2==t{print $1}' /proc/mounts); "
-        "if [ \"$SRC\" = '%s' ]; then umount '%s' 2>/dev/null || umount -l '%s' 2>/dev/null || exit 24; fi; "
-        "X=$(cat %s 2>/dev/null); case \"$X\" in 0|1) echo \"$X\" > /sys/kernel/security/xpin/enforce 2>/dev/null || exit 25;; esac; "
-        "rm -f %s; R=$(sha256sum %s 2>/dev/null | awk '{print $1}'); "
-        "[ \"$R\" = '%s' ] || { echo PREPARE_CLEANUP_VERIFY_FAILED; exit 26; }; echo PREPARE_CLEANUP_OK"
-    ) % (AMD30012_LIB, AMD30012_COPY, AMD30012_LIB, AMD30012_LIB, xpin_state,
-         xpin_state, AMD30012_LIB, AMD30012_ORIG_SHA)
+        "if awk -v t='%(lib)s' '$2==t{found=1} END{exit !found}' /proc/mounts; then "
+        "umount '%(lib)s' 2>/dev/null || umount -l '%(lib)s' 2>/dev/null || exit 24; fi; "
+        "X=$(cat %(xpin)s 2>/dev/null); case \"$X\" in 0|1) echo \"$X\" > /sys/kernel/security/xpin/enforce 2>/dev/null || exit 25;; esac; "
+        "rm -f %(copy)s %(xpin)s; R=$(sha256sum %(lib)s 2>/dev/null | awk '{print $1}'); "
+        "[ \"$R\" = '%(orig)s' ] || { echo PREPARE_CLEANUP_VERIFY_FAILED; exit 26; }; echo PREPARE_CLEANUP_OK"
+    ) % g
     ok, out, err = ssh_ok(cmd, timeout=60)
     return ok and "PREPARE_CLEANUP_OK" in (out or ""), (out or err).strip()
 
 
-def _amd30012_restore():
-    """Remove the AMD restartProcess bind mount, restoring xpin only for AMD30012."""
+def _direct_guard_restore(gid):
+    """Remove a 300.12 restartProcess bind mount and restore its xpin state."""
+    g = DIRECT_GUARDS[gid]
     cmd = (
-        "H=$(sha256sum %s 2>/dev/null | awk '{print $1}'); "
-        "if [ \"$H\" = '%s' ]; then "
-        "n=0; while awk -v t='%s' '$2==t{found=1} END{exit !found}' /proc/mounts; do "
-        "umount '%s' 2>/dev/null || umount -l '%s' 2>/dev/null || break; "
+        "H=$(sha256sum %(lib)s 2>/dev/null | awk '{print $1}'); "
+        "if [ \"$H\" = '%(patched)s' ]; then "
+        "n=0; while awk -v t='%(lib)s' '$2==t{found=1} END{exit !found}' /proc/mounts; do "
+        "umount '%(lib)s' 2>/dev/null || umount -l '%(lib)s' 2>/dev/null || break; "
         "n=$((n+1)); [ \"$n\" -gt 10 ] && break; done; "
-        "rm -f %s; X=$(cat %s 2>/dev/null); case \"$X\" in 0|1) echo \"$X\" > /sys/kernel/security/xpin/enforce 2>/dev/null;; esac; rm -f %s; "
-        "R=$(sha256sum %s 2>/dev/null | awk '{print $1}'); [ \"$R\" = '%s' ] || { echo RESTORE_VERIFY_FAILED; exit 20; }; "
-        "echo AMD30012; else echo OTHER; fi"
-    ) % (AMD30012_LIB, AMD30012_PATCHED_SHA, AMD30012_LIB, AMD30012_LIB, AMD30012_LIB, AMD30012_COPY,
-         EAP_DIR + "/.amd30012.xpin", EAP_DIR + "/.amd30012.xpin", AMD30012_LIB, AMD30012_ORIG_SHA)
+        "rm -f %(copy)s; X=$(cat %(xpin)s 2>/dev/null); case \"$X\" in 0|1) echo \"$X\" > /sys/kernel/security/xpin/enforce 2>/dev/null;; esac; rm -f %(xpin)s; "
+        "R=$(sha256sum %(lib)s 2>/dev/null | awk '{print $1}'); [ \"$R\" = '%(orig)s' ] || { echo RESTORE_VERIFY_FAILED; exit 20; }; "
+        "echo %(marker)s; else echo OTHER; fi"
+    ) % g
     ok, out, err = ssh_ok(cmd, timeout=60)
     return ok, (out or err).strip()
 
 
-def _features_list(is_amd30012=False):
-    return EAP_FEATURES + (EAP_FEATURES_AMD30012 if is_amd30012 else [])
+def _amd30012_prepare():
+    return _direct_guard_prepare("amd30012")
 
 
-def _features_str(is_amd30012=False):
-    return " ".join("%s=%s" % (k, v) for k, v in _features_list(is_amd30012))
+def _atom30012_prepare():
+    return _direct_guard_prepare("atom30012")
 
 
-def _keepalive_rendered(is_amd30012=False):
+def _amd30012_abort_prepare():
+    return _direct_guard_abort_prepare("amd30012")
+
+
+def _atom30012_abort_prepare():
+    return _direct_guard_abort_prepare("atom30012")
+
+
+def _amd30012_restore():
+    return _direct_guard_restore("amd30012")
+
+
+def _atom30012_restore():
+    return _direct_guard_restore("atom30012")
+
+
+def _features_list(is_amd30012=False, include_base=True):
+    return EAP_FEATURES + (EAP_FEATURES_AMD30012 if (is_amd30012 and include_base) else [])
+
+
+def _features_str(is_amd30012=False, include_base=True):
+    return " ".join("%s=%s" % (k, v) for k, v in _features_list(is_amd30012, include_base))
+
+
+def _keepalive_rendered(is_amd30012=False, guard_sha="", guard_lib=ATOM30012_LIB,
+                        include_base=True, vapi_max=1):
+    guard_check = ""
+    if guard_sha:
+        # After a reboot the bind-mount is gone, but the keepalive in /home is still started by fixip.sh.
+        # Before writing VAPI_autopilot, verify the target library's mounted hash; if the guard is absent, do not write, to avoid
+        # triggering CarConfigChangeProcessRestarter again. The guard must be remounted with section E's one-click restore.
+        guard_check = (
+            "  GH=$(sha256sum %s 2>/dev/null | awk '{print $1}')\n"
+            "  if [ \"$GH\" != \"%s\" ]; then\n"
+            "    [ -f \"$D/.guard.missing\" ] || { "
+            "log \"guard not active (lib hash=${GH:-?}), skipping write, waiting for one-click restore to remount\"; "
+            ": > \"$D/.guard.missing\"; }\n"
+            "    return 0\n"
+            "  fi\n"
+            "  rm -f \"$D/.guard.missing\"\n"
+        ) % (guard_lib, guard_sha)
+    orig_keys = ["VAPI_autopilot"] + [k for k, _ in _features_list(is_amd30012, include_base)]
+    orig_keys += [f for _, f, _ in EAP_OPTIONAL]
+    orig_pattern = "|".join(sorted(set(orig_keys)))
     return (KEEPALIVE.replace("%EAP_DIR%", EAP_DIR)
             .replace("%EAP_PID%", EAP_PID)
-            .replace("%EAP_FEATURES%", _features_str(is_amd30012)))
+            .replace("%EAP_FEATURES%", _features_str(is_amd30012, include_base))
+            .replace("%VAPI_MAX%", str(int(vapi_max)))
+            .replace("%ORIG_KEYS%", orig_pattern)
+            .replace("%GUARD_CHECK%", guard_check))
+
+
+def libcheck(path):
+    """Check offline whether a libQtCarUtils belongs to a known guard, and verify the first-byte patch hash.
+
+    Reads local files only, does not connect to the car. Used before a real-car experiment to confirm the "stock hash / patch offset / patched hash"
+    three items agree; passing libcheck only means the bytes are right, not that real-car behavior is verified.
+    """
+    try:
+        with open(path, "rb") as f:
+            data = f.read()
+    except OSError as exc:
+        return {"ok": False, "path": path, "msg": "read failed: %s" % exc}
+    sha = hashlib.sha256(data).hexdigest()
+    for gid, g in DIRECT_GUARDS.items():
+        if sha == g["patched"]:
+            return {"ok": True, "path": path, "sha256": sha, "guard": gid,
+                    "state": "patched", "byte_at_offset": data[g["off"]:g["off"] + 1].hex()}
+        if sha != g["orig"]:
+            continue
+        off = int(g["off"])
+        cur = data[off:off + 1]
+        patched = bytearray(data)
+        patched[off] = 0xC3
+        psha = hashlib.sha256(bytes(patched)).hexdigest()
+        return {"ok": cur == b"\x41" and psha == g["patched"], "path": path, "sha256": sha,
+                "guard": gid, "state": "original", "offset": off,
+                "byte_at_offset": cur.hex(), "patched_sha256": psha,
+                "expected_patched_sha256": g["patched"]}
+    return {"ok": False, "path": path, "sha256": sha, "state": "unknown",
+            "msg": "does not belong to any known 300.12 guard"}
+
+
+def _restart_service_and_check(svc):
+    ok, o, e = ssh_ok(("sv restart %s 2>/dev/null || sv start %s 2>/dev/null; " % (svc, svc)) +
+                      mcu_mod._service_health_command(svc, initial_wait=3), timeout=60)
+    healthy = ok and mcu_mod._service_is_running(o)
+    return healthy, (o or e).strip()[-200:] or "service did not report a stable run state"
 
 
 def status():
@@ -329,11 +455,26 @@ def status():
         "eap_vapi_gaveup": (d.get("vgaveup") or "") == "yes",
         "eap_vapi_retry": int(nretry) if nretry.isdigit() else 0,
     }
-    out = {"ok": True, "flags": flags, "raw": d}
+    # Read-only check whether the restart protection is still mounted (after a reboot the bind-mount is lost and the lib returns to its original hash).
+    hok, ho, _ = ssh_ok("sha256sum %s 2>/dev/null | awk '{print $1}'" % ATOM30012_LIB,
+                        timeout=20)
+    libhash = (ho or "").strip() if hok else ""
+    guard_id = ""
+    for gid, g in DIRECT_GUARDS.items():
+        if libhash == g["patched"]:
+            guard_id = gid
+            break
+    if not guard_id and libhash in {g["orig"] for g in DIRECT_GUARDS.values()}:
+        guard_id = "none"
+    flags["eap_guard_active"] = guard_id in DIRECT_GUARDS
+    out = {"ok": True, "flags": flags, "guard": guard_id or "unknown", "raw": d}
     if flags["eap_vapi_gaveup"]:
         out["msg"] = ("VAPI_autopilot is repeatedly reverted to Basic by the gateway; keepalive has stopped per backoff (each write triggers a "
                       "QtCar restart, so this avoids a restart loop). To fix it properly: first enable the Zone B summon 'no auto-restart on config change' "
                       "patch, then re-enable EAP, or just disable EAP.")
+    elif flags["eap_installed"] and out["guard"] == "none":
+        out["msg"] = ("The restart-protection guard is not currently mounted; keepalive will skip VAPI writes."
+                      "After a car reboot, remount it with 'E. One-click restore after car reboot'.")
     return out
 
 
@@ -383,15 +524,28 @@ def apply(do_autostart=True):
         return {"ok": False, "msg": "SSH tunnel not connected"}
     steps = []
 
-    # Detect the exact 300.12 library before any DataValue write. Other builds
+    # Detect an exact 300.12 library before any DataValue write. Other builds
     # require the separately validated summon no-restart patch as a prerequisite.
+    guard_id = None
     is_amd30012, amd_detail = _amd30012_prepare()
-    if not is_amd30012 and amd_detail != "OTHER":
+    if is_amd30012:
+        guard_id = "amd30012"
+    elif amd_detail != "OTHER":
         clean_ok, clean_detail = _amd30012_abort_prepare()
         return {"ok": False, "msg": "AMD 300.12 adaptation preparation/verification failed, EAP not written: %s" % amd_detail,
                 "steps": [{"step": "AMD 300.12 patch verification", "ok": False, "detail": amd_detail},
                           {"step": "Restore partial prepare state", "ok": clean_ok, "detail": clean_detail}]}
-    if not is_amd30012:
+    else:
+        is_atom30012, atom_detail = _atom30012_prepare()
+        if is_atom30012:
+            guard_id = "atom30012"
+        elif atom_detail != "OTHER":
+            clean_ok, clean_detail = _atom30012_abort_prepare()
+            return {"ok": False, "msg": "Atom 300.12 adaptation prepare/verify failed, EAP not written: %s" % atom_detail,
+                    "steps": [{"step": "Atom 300.12 patch verification", "ok": False, "detail": atom_detail},
+                              {"step": "Restore partial prepare state", "ok": clean_ok, "detail": clean_detail}]}
+    is_guard = guard_id is not None
+    if not is_guard:
         try:
             import car_patch
             guard = car_patch.status(["summon"])
@@ -409,9 +563,17 @@ def apply(do_autostart=True):
                                         "state=%s mounted=%s" % (summon.get("state"), summon.get("mounted"))}]}
         steps.append({"step": "summon restart-protection precheck", "ok": True, "detail": "matched and mounted"})
     else:
-        steps.append({"step": "AMD 300.12 restart patch precheck", "ok": True, "detail": "exact SHA-256 and mount read-back passed"})
+        label = "AMD 300.12" if guard_id == "amd30012" else "Atom 300.12"
+        steps.append({"step": "%s restart patch precheck" % label, "ok": True,
+                      "detail": "exact SHA-256 and mount read-back passed"})
 
-    ka = _keepalive_rendered(is_amd30012)
+    guard_sha = ATOM30012_PATCHED_SHA if guard_id == "atom30012" else ""
+    # Atom uses the legacy 300.12 strategy: do not write VAPI_autopilotBase (keep Basic), and allow
+    # one more VAPI_autopilot write after QtCar starts. The AMD path keeps its current behavior.
+    include_base = guard_id == "amd30012"
+    vapi_max = 2 if guard_id == "atom30012" else 1
+    ka = _keepalive_rendered(is_guard, guard_sha=guard_sha,
+                             include_base=include_base, vapi_max=vapi_max)
     cmd = ("mkdir -p %s && printf '%%s' %s | base64 -d > %s && chmod 755 %s && "
            "rm -f %s %s/.vapi.retry %s/.vapi.next %s/.vapi.gaveup && "
            "printf '%%s' %s | base64 -d > %s && echo ok"
@@ -422,21 +584,21 @@ def apply(do_autostart=True):
     steps.append({"step": "Write eap-keepalive.sh / eap.conf", "ok": ok and "ok" in (o or ""),
                   "detail": (o or e).strip()[-200:]})
     if not ok:
-        if is_amd30012:
-            _amd30012_restore()
+        if is_guard:
+            _direct_guard_restore(guard_id)
             ssh_ok("sv start qtcar 2>/dev/null; sv start qtcar-vehicle 2>/dev/null", timeout=30)
         return {"ok": False, "msg": "failed to write keepalive: %s" % e, "steps": steps}
 
-    if is_amd30012:
+    if is_guard:
         ok, o, e = ssh_ok("sv stop qtcar 2>/dev/null; sv stop qtcar-vehicle 2>/dev/null; "
                           "sv force-stop qtcar 2>/dev/null; sv force-stop qtcar-vehicle 2>/dev/null; "
                           "sleep 2; echo stopped", timeout=30)
         steps.append({"step": "Pause QtCar/QtCarVehicle", "ok": ok,
                       "detail": (o or e).strip()[-200:]})
         if not ok:
-            _amd30012_restore()
+            _direct_guard_restore(guard_id)
             ssh_ok("sv start qtcar 2>/dev/null; sv start qtcar-vehicle 2>/dev/null", timeout=30)
-            return {"ok": False, "msg": "failed to pause QtCar services; AMD adaptation revoked and service restore attempted", "steps": steps}
+            return {"ok": False, "msg": "Pausing the QtCar service failed; the 300.12 adaptation was reverted and service recovery was attempted", "steps": steps}
 
     # First run one manual once pass (without starting the resident loop) so it takes effect immediately
     ok, o, e = ssh_ok(
@@ -450,7 +612,7 @@ def apply(do_autostart=True):
         if "," in line:
             k, _, v = line.partition(",")
             got[k.strip()] = v.strip()
-    expected = dict(_features_list(is_amd30012))
+    expected = dict(_features_list(is_guard, include_base=include_base))
     expected["VAPI_autopilot"] = "Enhanced"
     applied_ok = all(got.get(k) == v for k, v in expected.items())
     steps.append({"step": "Apply one round immediately (VAPI_autopilot / EAP toggles)", "ok": applied_ok,
@@ -478,7 +640,7 @@ def apply(do_autostart=True):
                   "ok": "launched" in (o or ""),
                   "detail": (o or e).strip()[-200:]})
 
-    if is_amd30012:
+    if is_guard:
         import mcu_mod
         for svc in ("qtcar", "qtcar-vehicle"):
             ok, o, e = ssh_ok(("sv start %s 2>/dev/null || sv restart %s 2>/dev/null; " % (svc, svc)) +
@@ -487,15 +649,46 @@ def apply(do_autostart=True):
             steps.append({"step": "Start and stability-verify %s" % svc, "ok": healthy,
                           "detail": (o or e).strip()[-200:] or "service did not report a stable run state"})
 
+    if guard_id == "atom30012":
+        # Legacy strategy: the first VAPI write happens before QtCar starts, and QtCar startup resets it to
+        # Basic; keepalive writes it once more after the 30s backoff window (at most two writes). Wait here for the window
+        # to pass before the final read-back, to avoid judging failure too early.
+        steps.append({"step": "Wait for the post-startup VAPI rewrite window (36s)", "ok": True,
+                      "detail": "Base stays Basic; guard loaded, one post-startup VAPI_autopilot rewrite allowed"})
+        time.sleep(36)
+
     if do_autostart:
         hok, hdet = _install_autostart_hook()
         steps.append({"step": "Write boot autostart hook (fixip.sh)", "ok": hok,
                       "detail": hdet[:200]})
 
-    ok2, o2, e2 = ssh_ok("%s 2>/dev/null | grep -E '^(VAPI_autopilot|GUI_actuallySmartSummonAvailable|GUI_useAutopark2),'"
-                         % LDVS, timeout=40)
-    steps.append({"step": "Read back VAPI/GUI", "ok": bool((o2 or "").strip()),
-                  "detail": (o2 or e2).strip()[-200:]})
+    # Read back the final value after the service starts. Non-empty output alone is not enough: after QtCar starts the config may be wiped back to
+    # Basic while still reporting success (issue #64). Failure must roll back; "it was written once" does not count as success.
+    final_expected = {"VAPI_autopilot": "Enhanced"}
+    if is_guard:
+        if include_base:
+            final_expected["VAPI_autopilotBase"] = "Enhanced"
+        final_expected["GUI_actuallySmartSummonAvailable"] = "true"
+        final_expected["GUI_useAutopark2"] = "true"
+    final_ok = False
+    final_detail = ""
+    for _attempt in range(3):
+        ok2, o2, e2 = ssh_ok(
+            "sleep 2; %s 2>/dev/null | grep -E '^(VAPI_autopilot|VAPI_autopilotBase|"
+            "GUI_actuallySmartSummonAvailable|GUI_useAutopark2),'" % LDVS, timeout=40)
+        vals = {}
+        for line in (o2 or "").splitlines():
+            if "," in line:
+                k, _, v = line.partition(",")
+                vals[k.strip()] = v.strip()
+        final_detail = "; ".join("%s=%s" % (k, vals.get(k, "<missing>"))
+                                 for k in sorted(final_expected))
+        if all(vals.get(k) == v for k, v in final_expected.items()):
+            final_ok = True
+            break
+        time.sleep(3)
+    steps.append({"step": "Final read-back of VAPI/GUI", "ok": final_ok,
+                  "detail": (final_detail or (e2 or "")).strip()[-300:]})
 
     bad = [s for s in steps if not s["ok"]]
     if bad:
@@ -507,8 +700,14 @@ def apply(do_autostart=True):
         trs_state.set_flag("eap", True)
     except Exception:
         pass
+    msg = "EAP enabled (no module, sdv toggle method). keepalive maintains it every 5 seconds; after a car reboot fixip.sh starts it automatically."
+    if guard_id == "atom30012":
+        msg = ("EAP enabled (Atom 300.12 legacy strategy: VAPI_autopilot=Enhanced,"
+               "VAPI_autopilotBase stays Basic, guard mounted). keepalive maintains it every 5 seconds;"
+               "after a car reboot the guard is lost, and when keepalive detects the guard missing it skips VAPI writes,"
+               "remount the guard with 'E. One-click restore after car reboot'.")
     return {"ok": True,
-            "msg": "EAP enabled (no module, sdv toggle method). keepalive maintains it every 5 seconds; after a car reboot fixip.sh starts it automatically.",
+            "msg": msg,
             "steps": steps}
 
 
@@ -525,10 +724,12 @@ def revert():
 
     # Restore original values (ldvs reads VAPI_autopilot as an enum name; sdv needs a number to write back: Basic=4/Enhanced=2/SelfDriving=3)
     restore_sh = (
-        "while IFS='=' read -r k v; do [ -n \"$k\" ] || continue; "
+        "N=0; FAIL=0; while IFS='=' read -r k v; do [ -n \"$k\" ] || continue; "
         "if [ \"$k\" = VAPI_autopilot ]; then case \"$v\" in "
         "Basic) v=4;; Enhanced) v=2;; SelfDriving) v=3;; esac; fi; "
-        "%s \"$k\" \"$v\" >/dev/null 2>&1 || exit 23; done < %s; echo restored"
+        "if %s \"$k\" \"$v\" >/dev/null 2>&1; then :; else echo \"FAIL:$k\"; FAIL=$((FAIL+1)); fi; "
+        "N=$((N+1)); done < %s; echo \"RESTORE_TOTAL=$N FAILED=$FAIL\"; "
+        "[ \"$FAIL\" -eq 0 ] && echo restored"
         % (SDV, EAP_ORIG))
     ok, o, e = ssh_ok(
         "if [ -s %s ]; then %s; else echo NO_ORIG; exit 22; fi" % (EAP_ORIG, restore_sh), timeout=90)
@@ -537,14 +738,17 @@ def revert():
     hok, hdet = _remove_autostart_hook()
     steps.append({"step": "Remove boot autostart hook", "ok": hok, "detail": hdet[:200]})
 
-    ok, o, e = ssh_ok("mkdir -p %s && : > %s && rm -f %s/.vapi.retry %s/.vapi.next %s/.vapi.gaveup "
-                      "&& echo done" % (EAP_DIR, EAP_DISABLED, EAP_DIR, EAP_DIR, EAP_DIR), timeout=30)
+    ok, o, e = ssh_ok("mkdir -p %s && : > %s && rm -f %s/.vapi.retry %s/.vapi.next %s/.vapi.gaveup %s/.guard.missing "
+                      "&& echo done" % (EAP_DIR, EAP_DISABLED, EAP_DIR, EAP_DIR, EAP_DIR, EAP_DIR), timeout=30)
     steps.append({"step": "Set disabled (sentinel)", "ok": ok, "detail": (o or e).strip()})
 
     rok, rdet = _amd30012_restore()
     steps.append({"step": "Restore AMD 300.12 QtCar restart patch", "ok": rok,
                   "detail": rdet[:200]})
-    if "AMD30012" in rdet:
+    arok, ardet = _atom30012_restore()
+    steps.append({"step": "Restore Atom 300.12 QtCar restart patch", "ok": arok,
+                  "detail": ardet[:200]})
+    if "AMD30012" in rdet or "ATOM30012" in ardet:
         ssh_ok("sv restart qtcar 2>/dev/null; sv restart qtcar-vehicle 2>/dev/null; echo restarted", timeout=30)
 
     bad = [s for s in steps if not s["ok"]]
@@ -559,20 +763,127 @@ def revert():
             "steps": steps}
 
 
+def guard_only():
+    """Mount only the Atom 300.12 restart protection and restart QtCar to load it; writes no VAPI/EAP toggles.
+
+    Used to verify the guard itself works first. Requires a clean stock Atom state (no EAP installed/enabled,
+    guard not mounted). Success leaves the guard in place; after testing you must run guard_only_revert().
+    """
+    if not tunnel_up():
+        return {"ok": False, "msg": "SSH tunnel not connected (restore the page 1 services first)"}
+    st = status()
+    if not st.get("ok"):
+        return {"ok": False, "msg": "failed to read car state: %s" % st.get("msg")}
+    flags = st.get("flags") or {}
+    if (flags.get("eap_installed") or flags.get("eap_running") or
+            flags.get("eap_hook") or flags.get("eap_enhanced")):
+        return {"ok": False,
+                "msg": "EAP is installed/enabled; guard-only accepts only a clean state, fully roll back EAP first"}
+    if st.get("guard") == "atom30012":
+        return {"ok": False, "msg": "Atom guard is already mounted; use --guard-only-revert to undo"}
+    if st.get("guard") == "amd30012":
+        return {"ok": False, "msg": "AMD guard detected; refusing the Atom guard-only test"}
+    if st.get("guard") != "none":
+        return {"ok": False, "msg": "current guard=%s, not the stock state, test refused" % st.get("guard")}
+
+    steps = []
+    ok, det = _atom30012_prepare()
+    if not ok:
+        clean = None
+        if det != "OTHER":
+            clean = _atom30012_abort_prepare()
+        failure_steps = [{"step": "Mount Atom guard", "ok": False, "detail": det}]
+        if clean is not None:
+            failure_steps.append({"step": "Failure cleanup (unmount/delete copy/restore xpin)",
+                                  "ok": bool(clean[0]), "detail": (clean[1] or "")[:200]})
+        return {"ok": False, "msg": "Atom guard mount failed, QtCar not restarted: %s" % det,
+                "steps": failure_steps}
+    steps.append({"step": "Mount Atom guard and verify target SHA-256", "ok": True,
+                  "detail": "exact hash + mountpoint + patched hash passed"})
+
+    for svc in ("qtcar", "qtcar-vehicle"):
+        healthy, detail = _restart_service_and_check(svc)
+        steps.append({"step": "Restart and verify %s loads the guard" % svc, "ok": healthy, "detail": detail})
+        if not healthy:
+            rok, rdet = _atom30012_restore()
+            steps.append({"step": "Service unstable, revert guard", "ok": rok, "detail": rdet[:200]})
+            ssh_ok("sv restart qtcar 2>/dev/null; sv restart qtcar-vehicle 2>/dev/null; echo restarted", timeout=30)
+            return {"ok": False,
+                    "msg": "guard mounted but service restart is unstable; tried reverting the guard and restarting the service; check the car UI",
+                    "steps": steps}
+
+    st2 = status()
+    guard_ok = bool(st2.get("ok")) and st2.get("guard") == "atom30012"
+    steps.append({"step": "Re-verify guard is still mounted", "ok": guard_ok,
+                  "detail": "guard=%s" % st2.get("guard")})
+    if not guard_ok:
+        _atom30012_restore()
+        ssh_ok("sv restart qtcar 2>/dev/null; sv restart qtcar-vehicle 2>/dev/null; echo restarted", timeout=30)
+        return {"ok": False, "msg": "guard re-verification failed; reverted and restarted the service", "steps": steps}
+    return {"ok": True,
+            "msg": "Atom guard mounted, QtCar/QtCarVehicle restarted and running stably;"
+                   "no VAPI/EAP settings were written. After testing, run --guard-only-revert.",
+            "steps": steps, "guard": "atom30012"}
+
+
+def guard_only_revert():
+    """Undo guard-only: unmount the Atom guard, restore xpin, restart QtCar to load the stock library."""
+    if not tunnel_up():
+        return {"ok": False, "msg": "SSH tunnel not connected (restore the page 1 services first)"}
+    st = status()
+    if not st.get("ok"):
+        return {"ok": False, "msg": "failed to read car state: %s" % st.get("msg")}
+    flags = st.get("flags") or {}
+    if (flags.get("eap_installed") or flags.get("eap_running") or
+            flags.get("eap_hook") or flags.get("eap_enhanced")):
+        return {"ok": False,
+                "msg": "EAP is still enabled; do not use guard-only-revert, use atom30012_eap_rollback.sh for a full rollback"}
+
+    ok, det = _atom30012_restore()
+    steps = [{"step": "Unmount Atom guard / restore xpin / verify stock SHA-256",
+              "ok": ok, "detail": det[:200]}]
+    if not ok:
+        return {"ok": False, "msg": "failed to revert Atom guard: %s" % det, "steps": steps}
+    was_active = "ATOM30012" in det
+    if was_active:
+        for svc in ("qtcar", "qtcar-vehicle"):
+            healthy, detail = _restart_service_and_check(svc)
+            steps.append({"step": "Restart %s to load the stock library" % svc, "ok": healthy, "detail": detail})
+            if not healthy:
+                return {"ok": False, "msg": "guard reverted but %s is not stable after restart" % svc, "steps": steps}
+    st2 = status()
+    gone = bool(st2.get("ok")) and st2.get("guard") == "none"
+    steps.append({"step": "Re-verify guard is unmounted", "ok": gone, "detail": "guard=%s" % st2.get("guard")})
+    return {"ok": gone,
+            "msg": "Atom guard reverted, stock library hash restored" if gone else "after reverting, guard re-check is still not none",
+            "steps": steps, "guard": st2.get("guard"), "was_active": was_active}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--status", action="store_true")
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--revert", action="store_true")
+    ap.add_argument("--guard-only", action="store_true",
+                    help="Atom 300.12: mount guard only and restart QtCar, no VAPI/EAP writes (for testing)")
+    ap.add_argument("--guard-only-revert", action="store_true",
+                    help="Atom 300.12: undo guard-only and restart QtCar to load the stock library")
+    ap.add_argument("--libcheck", metavar="PATH", help="offline-check a local libQtCarUtils guard hash/bytes")
     a = ap.parse_args()
-    if a.status:
+    if a.libcheck:
+        emit(libcheck(a.libcheck))
+    elif a.guard_only:
+        emit(guard_only())
+    elif a.guard_only_revert:
+        emit(guard_only_revert())
+    elif a.status:
         emit(status())
     elif a.apply:
         emit(apply())
     elif a.revert:
         emit(revert())
     else:
-        emit({"ok": False, "msg": "one of --status / --apply / --revert is required"})
+        emit({"ok": False, "msg": "one of --status / --apply / --revert / --guard-only / --guard-only-revert / --libcheck is required"})
 
 
 if __name__ == "__main__":
